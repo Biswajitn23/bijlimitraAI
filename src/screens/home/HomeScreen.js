@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import colors from '../../theme/colors';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { NotificationsModal, CalculatorModal, ConnectionsModal, OfflineStatusBanner } from '../../components/FeatureModals';
 
 const homeTranslations = {
     English: {
@@ -171,6 +172,10 @@ function QuickCard({ icon, title, subtitle, tint = colors.surfaceAlt, onPress })
 export default function HomeScreen({ navigation }) {
     const { language, setLanguage } = useLanguage();
     const { currentUser, userSpecificData } = useAuth();
+    const [isNotifModalVisible, setIsNotifModalVisible] = React.useState(false);
+    const [isCalcModalVisible, setIsCalcModalVisible] = React.useState(false);
+    const [isConnModalVisible, setIsConnModalVisible] = React.useState(false);
+    const [notifFilter, setNotifFilter] = React.useState("all");
 
     const firstName = currentUser?.name ? currentUser.name.split(" ")[0] : "Consumer";
     const userGreeting =
@@ -215,7 +220,7 @@ export default function HomeScreen({ navigation }) {
 
                     <Pressable
                         style={s.topIcon}
-                        onPress={() => notify('Notifications')}
+                        onPress={() => { setNotifFilter("all"); setIsNotifModalVisible(true); }}
                     >
                         <Ionicons
                             name="notifications-outline"
@@ -238,15 +243,22 @@ export default function HomeScreen({ navigation }) {
                             {userGreeting}{' '}
                             <Text style={{ color: colors.secondary }}>👋</Text>
                         </Text>
-                        <Text style={s.consumer}>
-                            {tr.consumer}: {currentUser?.consumerNumber || "10084729104"}
-                        </Text>
+                        <Pressable onPress={() => setIsConnModalVisible(true)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                            <Text style={s.consumer}>
+                                {tr.consumer}: {currentUser?.consumerNumber || "10084729104"}
+                            </Text>
+                            <View style={{ backgroundColor: "#EFF6FF", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
+                                <Text style={{ fontSize: 9, fontWeight: "700", color: colors.primary }}>Manage ▾</Text>
+                            </View>
+                        </Pressable>
                     </View>
 
                     <Pill bg={colors.successSoft} color={colors.success}>
                         ● {tr.meterActive}
                     </Pill>
                 </View>
+
+                <OfflineStatusBanner />
 
                 {/* GLOBAL LANGUAGE SELECTOR */}
                 <View style={s.languageRow}>
@@ -395,7 +407,7 @@ export default function HomeScreen({ navigation }) {
                         icon="speedometer-outline"
                         title={tr.tariff}
                         subtitle={tr.currentSlab}
-                        onPress={() => notify('Tariff Slabs')}
+                        onPress={() => setIsCalcModalVisible(true)}
                     />
 
                     <QuickCard
@@ -403,14 +415,14 @@ export default function HomeScreen({ navigation }) {
                         title={tr.solar}
                         subtitle={tr.solarSave}
                         tint="#FFE0D7"
-                        onPress={() => notify('Solar Calculator')}
+                        onPress={() => setIsCalcModalVisible(true)}
                     />
 
                     <QuickCard
                         icon="flash-off-outline"
                         title={tr.outage}
                         subtitle={tr.noOutage}
-                        onPress={() => notify('Outage Radar')}
+                        onPress={() => { setNotifFilter("outage"); setIsNotifModalVisible(true); }}
                     />
 
                     <QuickCard
@@ -544,6 +556,24 @@ export default function HomeScreen({ navigation }) {
                     <Text style={s.footerText}>{tr.footer}</Text>
                 </View>
             </ScrollView>
+
+            <NotificationsModal
+                visible={isNotifModalVisible}
+                initialFilter={notifFilter}
+                onClose={() => setIsNotifModalVisible(false)}
+                onPayAction={() => navigation.navigate("Bills")}
+            />
+
+            <CalculatorModal
+                visible={isCalcModalVisible}
+                onClose={() => setIsCalcModalVisible(false)}
+            />
+
+            <ConnectionsModal
+                visible={isConnModalVisible}
+                userId={currentUser?.id || "usr_biswajit"}
+                onClose={() => setIsConnModalVisible(false)}
+            />
         </SafeAreaView>
     );
 }
