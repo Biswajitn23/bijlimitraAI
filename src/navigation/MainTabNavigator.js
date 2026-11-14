@@ -25,7 +25,13 @@ function AnimatedAwesomeTabButton(props) {
     const onLongPress = safeProps.onLongPress;
     const colors = safeProps.colors || themeColors;
     const isDark = safeProps.isDark !== undefined ? safeProps.isDark : themeIsDark;
-    const focused = Boolean(safeProps.focused ?? safeProps.accessibilityState?.selected ?? false);
+
+    // React Navigation v7 passes 'aria-selected' to tabBarButton
+    const rawSelected =
+        safeProps['aria-selected'] ??
+        safeProps.accessibilityState?.selected ??
+        safeProps.focused;
+    const focused = rawSelected === true || rawSelected === 'true';
 
     // Dynamic animation values
     const scaleAnim = useRef(new Animated.Value(focused ? 1.08 : 1)).current;
@@ -123,6 +129,7 @@ function AnimatedAwesomeTabButton(props) {
                         {
                             backgroundColor: colors.navPillBg,
                             borderColor: colors.navActiveTint,
+                            shadowColor: colors.navActiveTint,
                         },
                     ],
                     {
@@ -303,18 +310,24 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
+        minWidth: 42,
+        minHeight: 32,
     },
     tabPillActive: {
-        paddingHorizontal: 15,
-        paddingVertical: 6,
+        paddingHorizontal: 14,
+        paddingVertical: 5,
         borderWidth: 1.5,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 5,
+        elevation: 3,
     },
     activeDot: {
-        width: 5,
-        height: 5,
-        borderRadius: 2.5,
+        width: 14,
+        height: 3,
+        borderRadius: 2,
         position: 'absolute',
-        bottom: -3,
+        bottom: 2,
     },
     tabLabel: {
         fontSize: 10,
