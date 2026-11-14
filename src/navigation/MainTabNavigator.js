@@ -18,8 +18,8 @@ const Tab = createBottomTabNavigator();
 
 // Custom Tab Button with Spring Feedback & Active Pill
 function AwesomeTabButton(props) {
-    const { item, onPress, accessibilityState, colors, isDark } = props;
-    const focused = accessibilityState.selected;
+    const { item, onPress, onLongPress, colors, isDark } = props || {};
+    const focused = Boolean(props?.focused ?? props?.accessibilityState?.selected ?? false);
     const scaleAnim = useRef(new Animated.Value(focused ? 1.05 : 1)).current;
 
     useEffect(() => {
@@ -36,6 +36,7 @@ function AwesomeTabButton(props) {
         return (
             <TouchableOpacity
                 onPress={onPress}
+                onLongPress={onLongPress}
                 activeOpacity={0.85}
                 style={styles.centerBtnContainer}
             >
@@ -72,6 +73,7 @@ function AwesomeTabButton(props) {
     return (
         <TouchableOpacity
             onPress={onPress}
+            onLongPress={onLongPress}
             activeOpacity={0.75}
             style={styles.tabBtn}
         >
