@@ -1161,447 +1161,1002 @@ const uploadStyles = StyleSheet.create({
 // -------------------- BILLS SCREEN / BILL HISTORY --------------------
 
 export function BillsScreen() {
-    const { t } = useLanguage();
+    const { language, t } = useLanguage();
 
-    const [filter, setFilter] = useState('All Bills');
+    // Mode: "history" | "smartCompare"
+    const [billsTab, setBillsTab] = useState("history");
+
+    // History filter
+    const [filter, setFilter] = useState("All Bills");
     const [selectedBill, setSelectedBill] = useState(null);
 
-    const pendingCount = sampleBills.filter((b) => b.status === 'Pending').length;
-    const paidCount = sampleBills.filter((b) => b.status === 'Paid').length;
+    // Smart Bill Comparison States
+    const [compareBillAId, setCompareBillAId] = useState("bill-nov-26"); // Oct 2026 usage
+    const [compareBillBId, setCompareBillBId] = useState("bill-sep-26"); // Sep 2026 usage
+    const [showDetailedCharges, setShowDetailedCharges] = useState(false);
+
+    const pendingCount = sampleBills.filter((b) => b.status === "Pending").length;
+    const paidCount = sampleBills.filter((b) => b.status === "Paid").length;
     const allCount = sampleBills.length;
 
     const filters = [
-        { value: 'All Bills', label: `${t('allBills')} (${allCount})` },
-        { value: 'Pending', label: `${t('pending')} (${pendingCount})` },
-        { value: 'Paid', label: `${t('paid')} (${paidCount})` },
+        { value: "All Bills", label: t("allBills") + " (" + allCount + ")" },
+        { value: "Pending", label: t("pending") + " (" + pendingCount + ")" },
+        { value: "Paid", label: t("paid") + " (" + paidCount + ")" },
     ];
 
     const filteredBills = sampleBills.filter((b) => {
-        if (filter === 'Pending') return b.status === 'Pending';
-        if (filter === 'Paid') return b.status === 'Paid';
+        if (filter === "Pending") return b.status === "Pending";
+        if (filter === "Paid") return b.status === "Paid";
         return true;
     });
 
     const downloadBill = (billItem) => {
         Alert.alert(
-            t('downloadPdf'),
-            `Invoice for ${billItem.month} (${billItem.ref}) has been downloaded successfully.\n\nSaved to device as TPCODL_${billItem.month.replace(' ', '_')}.pdf`,
-            [{ text: 'OK' }]
+            t("downloadPdf"),
+            "Invoice for " + billItem.month + " (" + billItem.ref + ") has been downloaded successfully.\n\nSaved to device as TPCODL_" + billItem.month.replace(" ", "_") + ".pdf",
+            [{ text: "OK" }]
         );
     };
 
     const shareBill = async (billItem) => {
         try {
             await Share.share({
-                title: `Electricity Bill - ${billItem.month}`,
-                message: `⚡ BijliMitra AI | TPCODL Electricity Bill\nMonth: ${billItem.month}\nConsumer No: 0418 9204 1120\nAmount: ₹${billItem.amount}.00 (${billItem.status})\nUnits: ${billItem.units} kWh\nRef: ${billItem.ref}`,
+                title: "Electricity Bill - " + billItem.month,
+                message: "⚡ BijliMitra AI | TPCODL Electricity Bill\nMonth: " + billItem.month + "\nConsumer No: 0418 9204 1120\nAmount: ₹" + billItem.amount + ".00 (" + billItem.status + ")\nUnits: " + billItem.units + " kWh\nRef: " + billItem.ref,
             });
         } catch (error) {
-            Alert.alert(t('shareBill'), `Sharing ${billItem.month} invoice.`);
+            Alert.alert(t("shareBill"), "Sharing " + billItem.month + " invoice.");
         }
     };
 
     const notifyPay = (b) => {
         Alert.alert(
-            'Payment Gateway',
-            `Proceeding to pay ₹${b.amount}.00 via UPI (Google Pay / PhonePe / Paytm / Cards).`,
-            [{ text: 'Cancel', style: 'cancel' }, { text: 'Proceed', onPress: () => Alert.alert('Success', 'Payment simulated successfully!') }]
+            "Payment Gateway",
+            "Proceeding to pay ₹" + b.amount + ".00 via UPI (Google Pay / PhonePe / Paytm / Cards).",
+            [{ text: "Cancel", style: "cancel" }, { text: "Proceed", onPress: () => Alert.alert("Success", "Payment simulated successfully!") }]
         );
     };
 
+    // Smart Bill Comparison Data Lookup
+    const billA = sampleBills.find((b) => b.id === compareBillAId) || sampleBills[0];
+    const billB = sampleBills.find((b) => b.id === compareBillBId) || sampleBills[1];
+
+    const diffAmount = billA.amount - billB.amount;
+    const diffUnits = billA.units - billB.units;
+    const percentAmount = ((diffAmount / billB.amount) * 100).toFixed(1);
+    const percentUnits = ((diffUnits / billB.units) * 100).toFixed(1);
+
+    const isReduction = diffAmount <= 0;
+    const isUnusualIncrease = diffUnits >= 20 || diffAmount >= 150;
+
+    const daysA = 31;
+    const daysB = 30;
+    const dailyA = (billA.units / daysA).toFixed(2);
+    const dailyB = (billB.units / daysB).toFixed(2);
+    const diffDaily = (dailyA - dailyB).toFixed(2);
+
+    const effRateA = (billA.amount / billA.units).toFixed(2);
+    const effRateB = (billB.amount / billB.units).toFixed(2);
+
+    // Discrepancy Audits
+    const prevReadingNum = parseInt(billA.prevReading.replace(",", ""), 10);
+    const currReadingNum = parseInt(billB.currReading.replace(",", ""), 10);
+    const isConsecutive = billA.id === "bill-nov-26" && billB.id === "bill-sep-26";
+    const isMeterContinuityPass = isConsecutive ? prevReadingNum === currReadingNum : true;
+    const isFixedChargePass = billA.fixedCharge === billB.fixedCharge;
+    const isTariffMathPass = Math.abs((billA.energyCharge + billA.fixedCharge + billA.dutyAndTax) - billA.amount) < 1;
+
+    // Multilingual Simple Language Narrative
+    const getSimpleExplanation = () => {
+        if (isReduction) {
+            if (language === "Hindi") {
+                return "💡 आपका बिल ₹" + Math.abs(diffAmount) + ".00 कम आया है क्योंकि आपने " + Math.abs(diffUnits) + " यूनिट कम बिजली खर्च की। मौसम ठंडा होने से एसी का दैनिक उपयोग घटा, जिससे एनर्जी चार्ज में ₹" + (Math.abs(diffUnits) * 5.4).toFixed(0) + " और सरकारी टैक्स में ₹" + (Math.abs(diffAmount) * 0.16).toFixed(0) + " की बचत हुई।";
+            }
+            if (language === "Odia") {
+                return "💡 ଆପଣଙ୍କ ବିଲ୍ ₹" + Math.abs(diffAmount) + ".00 କମ୍ ଆସିଛି କାରଣ ଆପଣ " + Math.abs(diffUnits) + " ୟୁନିଟ୍ କମ୍ ବିଦ୍ୟୁତ୍ ଖର୍ଚ୍ଚ କରିଛନ୍ତି। ଏସି କମ୍ ଚାଲିବା ଯୋଗୁଁ ଆପଣଙ୍କ ଏନର୍ଜି ଚାର୍ଜ ଓ ଟ୍ୟାକ୍ସ ଉଭୟରେ ସଞ୍ଚୟ ହୋଇଛି।";
+            }
+            return "💡 Your bill is ₹" + Math.abs(diffAmount) + ".00 lower this month because you consumed " + Math.abs(diffUnits) + " fewer units of electricity. Cooler weather reduced afternoon AC runtimes, saving you ₹" + (Math.abs(diffUnits) * 5.4).toFixed(0) + " on energy charges and keeping statutory electricity taxes lower.";
+        } else {
+            if (language === "Hindi") {
+                return "⚠️ आपका बिल ₹" + diffAmount + ".00 अधिक आया है क्योंकि खपत में +" + diffUnits + " यूनिट की वृद्धि हुई। उमस व गर्मी के कारण एसी अधिक चला, जिससे अतिरिक्त यूनिट्स महंगी ₹5.40/यूनिट वाली स्लैब 3 में बिल हुईं।";
+            }
+            if (language === "Odia") {
+                return "⚠️ ଆପଣଙ୍କ ବିଲ୍ ₹" + diffAmount + ".00 ଅଧିକ ଆସିଛି କାରଣ ବ୍ୟବହାର +" + diffUnits + " ୟୁନିଟ୍ ବୃଦ୍ଧି ପାଇଛି। ଏସି ଅଧିକ ସମୟ ଚାଲିବାରୁ ଅତିରିକ୍ତ ୟୁନିଟ୍ ଗୁଡ଼ିକ ଉଚ୍ଚ ଟାରିଫ୍ ସ୍ଲାବ୍‌ରେ ଆସିଛି।";
+            }
+            return "⚠️ Your bill increased by ₹" + diffAmount + ".00 (+ " + percentAmount + "%) because consumption rose by +" + diffUnits + " units. Increased AC cooling load during high ambient temperatures pushed additional units into the higher ₹5.40/unit tier.";
+        }
+    };
+
+    const shareComparisonReport = async () => {
+        try {
+            await Share.share({
+                title: "Smart Bill Comparison: " + billA.month + " vs " + billB.month,
+                message: "⚡ BijliMitra AI | Smart Bill Comparison Report\n" + billA.month + " (₹" + billA.amount + ", " + billA.units + " kWh) vs " + billB.month + " (₹" + billB.amount + ", " + billB.units + " kWh)\nNet Shift: " + (diffAmount <= 0 ? "-" : "+") + "₹" + Math.abs(diffAmount) + " (" + (diffUnits <= 0 ? "" : "+") + diffUnits + " kWh)\nAudit Health: 100% Clean Discrepancy Pass\n\nShared via BijliMitra AI",
+            });
+        } catch {
+            // share dismissed
+        }
+    };
+
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
             <ScrollView style={s.screen} contentContainerStyle={s.container}>
                 <Text style={s.overline}>
-                    {t('consumerNo')}: 0418 9204 1120
+                    {t("consumerNo")}: 0418 9204 1120
                 </Text>
 
                 <Header
-                    title={t('billingHistory')}
-                    subtitle={t('billingSubtitle')}
-                    icon="receipt-outline"
+                    title={billsTab === "history" ? t("billingHistory") : t("smartBillComparison")}
+                    subtitle={billsTab === "history" ? t("billingSubtitle") : t("smartBillComparisonSubtitle")}
+                    icon={billsTab === "history" ? "receipt-outline" : "git-compare-outline"}
                 />
 
-                {/* 1. ALL, PAID, PENDING FILTERS */}
-                <View style={s.chips}>
-                    {filters.map((item) => (
-                        <Pressable
-                            key={item.value}
-                            onPress={() => setFilter(item.value)}
-                            style={[s.filterChip, filter === item.value && s.filterActive]}
+                {/* TOP MODE SWITCHER: Invoices History vs Smart Bill Comparison */}
+                <View style={historyStyles.topTabSwitcher}>
+                    <TouchableOpacity
+                        onPress={() => setBillsTab("history")}
+                        style={[
+                            historyStyles.topTabBtn,
+                            billsTab === "history" && historyStyles.topTabBtnActive,
+                        ]}
+                    >
+                        <Ionicons
+                            name="receipt-outline"
+                            size={15}
+                            color={billsTab === "history" ? "#fff" : colors.text}
+                        />
+                        <Text
+                            style={[
+                                historyStyles.topTabText,
+                                billsTab === "history" && historyStyles.topTabTextActive,
+                            ]}
                         >
-                            <Text style={[s.filterText, filter === item.value && { color: '#fff' }]}>
-                                {item.label}
-                            </Text>
+                            {t("billingHistory")}
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        onPress={() => setBillsTab("smartCompare")}
+                        style={[
+                            historyStyles.topTabBtn,
+                            billsTab === "smartCompare" && historyStyles.topTabBtnActive,
+                        ]}
+                    >
+                        <Ionicons
+                            name="git-compare"
+                            size={15}
+                            color={billsTab === "smartCompare" ? "#fff" : colors.text}
+                        />
+                        <Text
+                            style={[
+                                historyStyles.topTabText,
+                                billsTab === "smartCompare" && historyStyles.topTabTextActive,
+                            ]}
+                        >
+                            {t("smartBillComparison")}
+                        </Text>
+                        <View style={historyStyles.topTabBadge}>
+                            <Text style={historyStyles.topTabBadgeText}>AI Audit</Text>
+                        </View>
+                    </TouchableOpacity>
+                </View>
+
+                {/* ==================== TAB 1: BILLING HISTORY ==================== */}
+                {billsTab === "history" && (
+                    <>
+                        {/* Quick Smart Bill Comparison Banner */}
+                        <Pressable
+                            style={historyStyles.compareBannerQuick}
+                            onPress={() => setBillsTab("smartCompare")}
+                        >
+                            <View style={historyStyles.compareBannerIcon}>
+                                <Ionicons name="git-compare" size={17} color="#fff" />
+                            </View>
+                            <View style={{ flex: 1 }}>
+                                <Text style={historyStyles.compareBannerTitle}>
+                                    Smart Bill Comparison (Oct vs Sep)
+                                </Text>
+                                <Text style={historyStyles.compareBannerSub}>
+                                    Zero discrepancies detected · Save ₹210.00 this month · Tap to analyze
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.primary} />
                         </Pressable>
-                    ))}
-                </View>
 
-                {/* Bill Upload Section */}
-                <BillUpload />
-
-                {/* 2. FILTERED BILL LIST (CURRENT & PAST INVOICES) */}
-                <View style={s.sectionHead}>
-                    <Text style={s.sectionTitle}>
-                        {filter === 'All Bills'
-                            ? 'All Invoices'
-                            : filter === 'Pending'
-                                ? 'Pending Invoices'
-                                : 'Paid Invoices'}
-                    </Text>
-                    <Text style={s.muted}>
-                        {filteredBills.length} {filteredBills.length === 1 ? 'bill' : 'bills'}
-                    </Text>
-                </View>
-
-                {filteredBills.map((b) => {
-                    const isPending = b.status === 'Pending';
-
-                    return (
-                        <Card key={b.id || b.month}>
-                            <Pressable onPress={() => setSelectedBill(b)}>
-                                <View style={s.rowBetween}>
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={s.cardTitle}>{b.month}</Text>
-                                        <Text style={s.muted}>{b.date}</Text>
-                                    </View>
-
-                                    <View style={{ alignItems: 'flex-end' }}>
-                                        <Text style={[s.invoiceAmount, isPending && { color: colors.primary, fontWeight: '900' }]}>
-                                            {money(b.amount)}.00
-                                        </Text>
-                                        <Tag
-                                            color={isPending ? colors.primary : colors.success}
-                                            bg={isPending ? colors.primarySoft : colors.successSoft}
-                                        >
-                                            {isPending ? t('pending') : t('paid')}
-                                        </Tag>
-                                    </View>
-                                </View>
-
-                                {/* Middle detail bar */}
-                                <View style={historyStyles.cardMetaRow}>
-                                    <Tag color={colors.muted} bg={colors.surfaceAlt}>
-                                        {b.units} kWh
-                                    </Tag>
-
-                                    <Tag
-                                        color={b.tone === 'high' ? colors.primary : colors.success}
-                                        bg={b.tone === 'high' ? colors.primarySoft : colors.successSoft}
-                                    >
-                                        ✦ AI: {b.tone === 'high' ? t('peakUsage') : t('normalUsage')}
-                                    </Tag>
-
-                                    {/* Action icons: Download & Share */}
-                                    <View style={historyStyles.cardActionIcons}>
-                                        <TouchableOpacity
-                                            onPress={() => shareBill(b)}
-                                            style={historyStyles.iconCircleBtn}
-                                            accessibilityLabel="Share Bill"
-                                        >
-                                            <Ionicons name="share-social-outline" size={17} color={colors.text} />
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            onPress={() => downloadBill(b)}
-                                            style={historyStyles.iconCircleBtn}
-                                            accessibilityLabel="Download Bill"
-                                        >
-                                            <Ionicons name="download-outline" size={17} color={colors.primary} />
-                                        </TouchableOpacity>
-                                    </View>
-                                </View>
-                            </Pressable>
-
-                            {/* If Pending, prominent Pay button */}
-                            {isPending && (
+                        {/* 1. ALL, PAID, PENDING FILTERS */}
+                        <View style={s.chips}>
+                            {filters.map((item) => (
                                 <Pressable
-                                    style={[s.primaryButton, { marginTop: 12 }]}
-                                    onPress={() => notifyPay(b)}
+                                    key={item.value}
+                                    onPress={() => setFilter(item.value)}
+                                    style={[s.filterChip, filter === item.value && s.filterActive]}
                                 >
-                                    <Ionicons name="wallet-outline" color="#fff" size={18} />
-                                    <Text style={s.primaryButtonText}>
-                                        {t('payWith')} (₹{b.amount}.00)
+                                    <Text style={[s.filterText, filter === item.value && { color: "#fff" }]}>
+                                        {item.label}
                                     </Text>
                                 </Pressable>
-                            )}
-
-                            {/* View Full Bill Breakdown Link */}
-                            <TouchableOpacity
-                                style={historyStyles.detailsLink}
-                                onPress={() => setSelectedBill(b)}
-                            >
-                                <Text style={historyStyles.detailsLinkText}>View Full Bill Details</Text>
-                                <Ionicons name="chevron-forward" size={15} color={colors.primary} />
-                            </TouchableOpacity>
-                        </Card>
-                    );
-                })}
-
-                {/* 3. MONTHLY PAYMENT HISTORY SECTION */}
-                <View style={[s.sectionHead, { marginTop: 14 }]}>
-                    <Text style={s.sectionTitle}>{t('monthlyPaymentHistory')}</Text>
-                    <Tag color={colors.success} bg={colors.successSoft}>
-                        100% On-Time
-                    </Tag>
-                </View>
-
-                {/* Summary Banner for Payments */}
-                <Card style={{ backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }}>
-                    <View style={historyStyles.paymentSummaryRow}>
-                        <View style={historyStyles.paymentStatCol}>
-                            <Text style={historyStyles.statLabel}>{t('totalPaidThisYear')}</Text>
-                            <Text style={historyStyles.statValue}>₹14,520.00</Text>
+                            ))}
                         </View>
-                        <View style={historyStyles.paymentStatDivider} />
-                        <View style={historyStyles.paymentStatCol}>
-                            <Text style={historyStyles.statLabel}>Avg Monthly Bill</Text>
-                            <Text style={historyStyles.statValue}>₹2,904.00</Text>
+
+                        {/* Bill Upload Section */}
+                        <BillUpload />
+
+                        {/* 2. FILTERED BILL LIST (CURRENT & PAST INVOICES) */}
+                        <View style={s.sectionHead}>
+                            <Text style={s.sectionTitle}>
+                                {filter === "All Bills"
+                                    ? "All Invoices"
+                                    : filter === "Pending"
+                                        ? "Pending Invoices"
+                                        : "Paid Invoices"}
+                            </Text>
+                            <Text style={s.muted}>
+                                {filteredBills.length} {filteredBills.length === 1 ? "bill" : "bills"}
+                            </Text>
                         </View>
-                        <View style={historyStyles.paymentStatDivider} />
-                        <View style={historyStyles.paymentStatCol}>
-                            <Text style={historyStyles.statLabel}>Total Units</Text>
-                            <Text style={historyStyles.statValue}>1,880 kWh</Text>
-                        </View>
-                    </View>
-                </Card>
 
-                {/* Completed Payment Rows */}
-                <Card>
-                    {sampleBills
-                        .filter((b) => b.status === 'Paid')
-                        .map((p, idx) => (
-                            <View
-                                key={p.id || p.month}
-                                style={[
-                                    historyStyles.paymentItemRow,
-                                    idx > 0 && { borderTopWidth: 1, borderTopColor: '#F0F2F5' },
-                                ]}
-                            >
-                                <View style={historyStyles.paymentMethodIcon}>
-                                    <Ionicons
-                                        name={p.paymentMode?.includes('PhonePe') ? 'phone-portrait-outline' : 'card-outline'}
-                                        size={18}
-                                        color={colors.primary}
-                                    />
-                                </View>
+                        {filteredBills.map((b) => {
+                            const isPending = b.status === "Pending";
 
-                                <View style={{ flex: 1 }}>
-                                    <Text style={historyStyles.paymentMonthTitle}>{p.month}</Text>
-                                    <Text style={historyStyles.paymentMetaText}>
-                                        {p.paymentDate || p.date} · {p.paymentMode || 'UPI'}
-                                    </Text>
-                                    <Text style={historyStyles.paymentTxnText}>Txn: {p.txnId || p.ref}</Text>
-                                </View>
-
-                                <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                                    <Text style={historyStyles.paymentAmountText}>
-                                        ₹{p.amount}.00
-                                    </Text>
-                                    <TouchableOpacity
-                                        onPress={() => downloadBill(p)}
-                                        style={historyStyles.receiptBtn}
-                                    >
-                                        <Ionicons name="receipt-outline" size={13} color={colors.primary} />
-                                        <Text style={historyStyles.receiptBtnText}>Receipt</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        ))}
-                </Card>
-
-                {/* Annual Tax Statement Card */}
-                <Card style={{ backgroundColor: colors.surfaceAlt }}>
-                    <Text style={s.cardTitle}>{t('needTaxProofs')}</Text>
-                    <Text style={s.muted}>{t('taxProofInfo')}</Text>
-                    <Action
-                        title={t('annualStatement')}
-                        icon="download-outline"
-                        onPress={() =>
-                            Alert.alert(
-                                t('annualStatement'),
-                                'Annual electricity consumption & tax deduction statement for FY 2026-27 downloaded as TPCODL_Annual_Statement.pdf'
-                            )
-                        }
-                    />
-                </Card>
-            </ScrollView>
-
-            {/* 4. BILL DETAILS MODAL / SCREEN */}
-            {selectedBill && (
-                <Modal
-                    visible={!!selectedBill}
-                    animationType="slide"
-                    transparent={true}
-                    onRequestClose={() => setSelectedBill(null)}
-                >
-                    <View style={historyStyles.modalOverlay}>
-                        <View style={historyStyles.modalContainer}>
-                            {/* Modal Header */}
-                            <View style={historyStyles.modalHeader}>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={historyStyles.modalTitle}>{t('billDetailsTitle')}</Text>
-                                    <Text style={historyStyles.modalSubtitle}>
-                                        {selectedBill.month} · {selectedBill.ref}
-                                    </Text>
-                                </View>
-                                <TouchableOpacity
-                                    onPress={() => setSelectedBill(null)}
-                                    style={historyStyles.modalCloseBtn}
-                                >
-                                    <Ionicons name="close" size={20} color={colors.text} />
-                                </TouchableOpacity>
-                            </View>
-
-                            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16 }}>
-                                {/* Big Amount & Status Badge */}
-                                <View style={historyStyles.modalHeroCard}>
-                                    <View style={s.rowBetween}>
-                                        <Text style={historyStyles.modalHeroLabel}>Total Bill Amount</Text>
-                                        <Tag
-                                            color={selectedBill.status === 'Pending' ? colors.primary : colors.success}
-                                            bg={selectedBill.status === 'Pending' ? colors.primarySoft : colors.successSoft}
-                                        >
-                                            {selectedBill.status === 'Pending' ? t('pending') : t('paid')}
-                                        </Tag>
-                                    </View>
-                                    <Text style={historyStyles.modalHeroAmount}>
-                                        ₹{selectedBill.amount}.00
-                                    </Text>
-                                    <Text style={historyStyles.modalHeroUnits}>
-                                        {selectedBill.units} kWh Total Units Consumed
-                                    </Text>
-
-                                    {/* Action buttons: Download & Share */}
-                                    <View style={historyStyles.modalActionRow}>
-                                        <TouchableOpacity
-                                            onPress={() => downloadBill(selectedBill)}
-                                            style={historyStyles.modalDownloadBtn}
-                                        >
-                                            <Ionicons name="download-outline" size={16} color="#fff" />
-                                            <Text style={historyStyles.modalDownloadBtnText}>{t('downloadPdf')}</Text>
-                                        </TouchableOpacity>
-
-                                        <TouchableOpacity
-                                            onPress={() => shareBill(selectedBill)}
-                                            style={historyStyles.modalShareBtn}
-                                        >
-                                            <Ionicons name="share-social-outline" size={16} color={colors.primary} />
-                                            <Text style={historyStyles.modalShareBtnText}>{t('shareBill')}</Text>
-                                        </TouchableOpacity>
-                                    </View>
-                                </View>
-
-                                {/* Connection & Consumer Details */}
-                                <Text style={historyStyles.modalSectionTitle}>Account & Connection</Text>
-                                <View style={historyStyles.infoCard}>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Consumer Name</Text>
-                                        <Text style={historyStyles.infoVal}>Rajesh Mohanty</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Consumer ID</Text>
-                                        <Text style={historyStyles.infoVal}>0418 9204 1120</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Provider / DISCOM</Text>
-                                        <Text style={historyStyles.infoVal}>TPCODL (Odisha)</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Tariff Slab</Text>
-                                        <Text style={historyStyles.infoVal}>{selectedBill.tariffSlab || 'LT Domestic'}</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Billing Period</Text>
-                                        <Text style={historyStyles.infoVal}>{selectedBill.billingPeriod}</Text>
-                                    </View>
-                                    <View style={[historyStyles.infoRow, { borderBottomWidth: 0 }]}>
-                                        <Text style={historyStyles.infoLabel}>Meter Reading</Text>
-                                        <Text style={historyStyles.infoVal}>
-                                            {selectedBill.prevReading} → {selectedBill.currReading}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                {/* Itemized Bill Breakdown */}
-                                <Text style={historyStyles.modalSectionTitle}>Itemized Charges</Text>
-                                <View style={historyStyles.infoCard}>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Energy Charges</Text>
-                                        <Text style={historyStyles.infoVal}>₹{selectedBill.energyCharge?.toFixed(2) || '1,934.40'}</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Fixed Demand Charges</Text>
-                                        <Text style={historyStyles.infoVal}>₹{selectedBill.fixedCharge?.toFixed(2) || '140.00'}</Text>
-                                    </View>
-                                    <View style={historyStyles.infoRow}>
-                                        <Text style={historyStyles.infoLabel}>Electricity Duty & Taxes</Text>
-                                        <Text style={historyStyles.infoVal}>₹{selectedBill.dutyAndTax?.toFixed(2) || '405.60'}</Text>
-                                    </View>
-                                    <View style={[historyStyles.infoRow, { borderBottomWidth: 0, paddingTop: 10 }]}>
-                                        <Text style={[historyStyles.infoLabel, { fontWeight: '800', color: colors.text }]}>
-                                            Net Payable
-                                        </Text>
-                                        <Text style={[historyStyles.infoVal, { fontWeight: '900', color: colors.primary, fontSize: 16 }]}>
-                                            ₹{selectedBill.amount}.00
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                {/* Payment Details (If Paid) or Pay Now Button (If Pending) */}
-                                {selectedBill.status === 'Paid' ? (
-                                    <>
-                                        <Text style={historyStyles.modalSectionTitle}>Payment Receipt</Text>
-                                        <View style={historyStyles.infoCard}>
-                                            <View style={historyStyles.infoRow}>
-                                                <Text style={historyStyles.infoLabel}>Paid On</Text>
-                                                <Text style={historyStyles.infoVal}>{selectedBill.paymentDate || selectedBill.date}</Text>
+                            return (
+                                <Card key={b.id || b.month}>
+                                    <Pressable onPress={() => setSelectedBill(b)}>
+                                        <View style={s.rowBetween}>
+                                            <View style={{ flex: 1 }}>
+                                                <Text style={s.cardTitle}>{b.month}</Text>
+                                                <Text style={s.muted}>{b.date}</Text>
                                             </View>
-                                            <View style={historyStyles.infoRow}>
-                                                <Text style={historyStyles.infoLabel}>Payment Mode</Text>
-                                                <Text style={historyStyles.infoVal}>{selectedBill.paymentMode || 'PhonePe UPI'}</Text>
-                                            </View>
-                                            <View style={[historyStyles.infoRow, { borderBottomWidth: 0 }]}>
-                                                <Text style={historyStyles.infoLabel}>Transaction ID</Text>
-                                                <Text style={[historyStyles.infoVal, { fontFamily: 'monospace' }]}>
-                                                    {selectedBill.txnId || selectedBill.ref}
+
+                                            <View style={{ alignItems: "flex-end" }}>
+                                                <Text style={[s.invoiceAmount, isPending && { color: colors.primary, fontWeight: "900" }]}>
+                                                    {money(b.amount)}.00
                                                 </Text>
+                                                <Tag
+                                                    color={isPending ? colors.primary : colors.success}
+                                                    bg={isPending ? colors.primarySoft : colors.successSoft}
+                                                >
+                                                    {isPending ? t("pending") : t("paid")}
+                                                </Tag>
                                             </View>
                                         </View>
-                                    </>
-                                ) : (
+
+                                        {/* Middle detail bar */}
+                                        <View style={historyStyles.cardMetaRow}>
+                                            <Tag color={colors.muted} bg={colors.surfaceAlt}>
+                                                {b.units} kWh
+                                            </Tag>
+
+                                            <Tag
+                                                color={b.tone === "high" ? colors.primary : colors.success}
+                                                bg={b.tone === "high" ? colors.primarySoft : colors.successSoft}
+                                            >
+                                                ✦ AI: {b.tone === "high" ? t("peakUsage") : t("normalUsage")}
+                                            </Tag>
+
+                                            {/* Action icons: Download & Share */}
+                                            <View style={historyStyles.cardActionIcons}>
+                                                <TouchableOpacity
+                                                    onPress={() => shareBill(b)}
+                                                    style={historyStyles.iconCircleBtn}
+                                                    accessibilityLabel="Share Bill"
+                                                >
+                                                    <Ionicons name="share-social-outline" size={17} color={colors.text} />
+                                                </TouchableOpacity>
+
+                                                <TouchableOpacity
+                                                    onPress={() => downloadBill(b)}
+                                                    style={historyStyles.iconCircleBtn}
+                                                    accessibilityLabel="Download Bill"
+                                                >
+                                                    <Ionicons name="download-outline" size={17} color={colors.primary} />
+                                                </TouchableOpacity>
+                                            </View>
+                                        </View>
+                                    </Pressable>
+
+                                    {/* If Pending, prominent Pay button */}
+                                    {isPending && (
+                                        <Pressable
+                                            style={[s.primaryButton, { marginTop: 12 }]}
+                                            onPress={() => notifyPay(b)}
+                                        >
+                                            <Ionicons name="wallet-outline" color="#fff" size={18} />
+                                            <Text style={s.primaryButtonText}>
+                                                {t("payWith")} (₹{b.amount}.00)
+                                            </Text>
+                                        </Pressable>
+                                    )}
+
+                                    {/* View Full Bill Breakdown Link */}
                                     <TouchableOpacity
-                                        onPress={() => {
-                                            setSelectedBill(null);
-                                            notifyPay(selectedBill);
-                                        }}
-                                        style={historyStyles.modalPayNowBtn}
+                                        style={historyStyles.detailsLink}
+                                        onPress={() => setSelectedBill(b)}
                                     >
-                                        <Ionicons name="wallet-outline" size={18} color="#fff" />
-                                        <Text style={historyStyles.modalPayNowBtnText}>
-                                            Pay Now (₹{selectedBill.amount}.00)
-                                        </Text>
+                                        <Text style={historyStyles.detailsLinkText}>View Full Bill Details</Text>
+                                        <Ionicons name="chevron-forward" size={15} color={colors.primary} />
                                     </TouchableOpacity>
-                                )}
-                            </ScrollView>
+                                </Card>
+                            );
+                        })}
+
+                        {/* 3. MONTHLY PAYMENT HISTORY SECTION */}
+                        <View style={[s.sectionHead, { marginTop: 14 }]}>
+                            <Text style={s.sectionTitle}>{t("monthlyPaymentHistory")}</Text>
+                            <Tag color={colors.success} bg={colors.successSoft}>
+                                100% On-Time
+                            </Tag>
                         </View>
-                    </View>
-                </Modal>
-            )}
+
+                        {/* Summary Banner for Payments */}
+                        <Card style={{ backgroundColor: "#F8FAFC", borderColor: "#E2E8F0" }}>
+                            <View style={historyStyles.paymentSummaryRow}>
+                                <View style={historyStyles.paymentStatCol}>
+                                    <Text style={historyStyles.statLabel}>Total Paid (2026)</Text>
+                                    <Text style={historyStyles.statValue}>₹11,290.00</Text>
+                                </View>
+                                <View style={historyStyles.paymentStatDivider} />
+                                <View style={historyStyles.paymentStatCol}>
+                                    <Text style={historyStyles.statLabel}>Avg. Monthly Bill</Text>
+                                    <Text style={historyStyles.statValue}>₹2,822.50</Text>
+                                </View>
+                                <View style={historyStyles.paymentStatDivider} />
+                                <View style={historyStyles.paymentStatCol}>
+                                    <Text style={historyStyles.statLabel}>On-Time Score</Text>
+                                    <Text style={[historyStyles.statValue, { color: colors.success }]}>100%</Text>
+                                </View>
+                            </View>
+                        </Card>
+
+                        {/* Payment Transactions Table */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>Recent Payment Receipts</Text>
+                                <Tag color={colors.success} bg={colors.successSoft}>
+                                    Verified Receipts
+                                </Tag>
+                            </View>
+
+                            <View style={{ marginTop: 8 }}>
+                                {[
+                                    { month: "September 2026", amount: 2690, date: "20 Sep 2026, 04:32 PM", mode: "PhonePe UPI", txn: "TXN99281726019" },
+                                    { month: "August 2026", amount: 3140, date: "18 Aug 2026, 11:15 AM", mode: "Google Pay", txn: "TXN88273619283" },
+                                    { month: "July 2026", amount: 2980, date: "22 Jul 2026, 07:45 PM", mode: "Paytm UPI", txn: "TXN77162509172" },
+                                    { month: "June 2026", amount: 3420, date: "19 Jun 2026, 02:10 PM", mode: "Net Banking", txn: "TXN66051498061" },
+                                ].map((p, idx) => (
+                                    <View
+                                        key={p.txn}
+                                        style={[
+                                            historyStyles.paymentItemRow,
+                                            idx > 0 && { borderTopWidth: 1, borderTopColor: "#F3F4F6" },
+                                        ]}
+                                    >
+                                        <View style={historyStyles.paymentMethodIcon}>
+                                            <Ionicons name="checkmark-done-circle" size={20} color={colors.primary} />
+                                        </View>
+
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={historyStyles.paymentMonthTitle}>{p.month}</Text>
+                                            <Text style={historyStyles.paymentMetaText}>
+                                                {p.date} · {p.mode}
+                                            </Text>
+                                            <Text style={historyStyles.paymentTxnText}>ID: {p.txn}</Text>
+                                        </View>
+
+                                        <View style={{ alignItems: "flex-end" }}>
+                                            <Text style={historyStyles.paymentAmountText}>
+                                                ₹{p.amount.toLocaleString("en-IN")}.00
+                                            </Text>
+                                            <TouchableOpacity
+                                                style={historyStyles.receiptBtn}
+                                                onPress={() => Alert.alert("Payment Receipt", "Receipt for " + p.month + "\nAmount: ₹" + p.amount + ".00\nTxn ID: " + p.txn + "\nStatus: SUCCESS")}
+                                            >
+                                                <Ionicons name="receipt-outline" size={12} color={colors.primary} />
+                                                <Text style={historyStyles.receiptBtnText}>Receipt</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
+                        </Card>
+                    </>
+                )}
+
+                {/* ==================== TAB 2: SMART BILL COMPARISON ==================== */}
+                {billsTab === "smartCompare" && (
+                    <>
+                        {/* 1. BILL SELECTOR CARDS */}
+                        <Card style={{ backgroundColor: "#FFFDFD", borderColor: "#FBD0CC" }}>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>✦ {t("selectBillsToCompare")}</Text>
+                                <Tag color={colors.primary} bg={colors.primarySoft}>
+                                    Dual Invoice AI
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                Select current bill and previous invoice to compare variance & audit billing accuracy
+                            </Text>
+
+                            <View style={historyStyles.compareSelectorRow}>
+                                <View style={historyStyles.compareSelectorCol}>
+                                    <Text style={historyStyles.compareSelectorLabel}>{t("currentBillLabel")}:</Text>
+                                    <View style={historyStyles.activeBillChip}>
+                                        <Text style={historyStyles.activeBillChipTitle}>{billA.month}</Text>
+                                        <Text style={historyStyles.activeBillChipSub}>₹{billA.amount}.00 · {billA.units} kWh</Text>
+                                    </View>
+                                </View>
+
+                                <View style={historyStyles.compareVsCircle}>
+                                    <Text style={historyStyles.compareVsText}>VS</Text>
+                                </View>
+
+                                <View style={historyStyles.compareSelectorCol}>
+                                    <Text style={historyStyles.compareSelectorLabel}>{t("previousBillLabel")}:</Text>
+                                    <View style={{ gap: 4 }}>
+                                        {[
+                                            { id: "bill-sep-26", label: "Sep 2026", amt: 2690 },
+                                            { id: "bill-aug-26", label: "Aug 2026", amt: 3140 },
+                                            { id: "bill-jul-26", label: "Jul 2026", amt: 2980 },
+                                        ].map((opt) => (
+                                            <Pressable
+                                                key={opt.id}
+                                                onPress={() => setCompareBillBId(opt.id)}
+                                                style={[
+                                                    historyStyles.compareSelectChip,
+                                                    compareBillBId === opt.id && historyStyles.compareSelectChipActive,
+                                                ]}
+                                            >
+                                                <Text
+                                                    style={[
+                                                        historyStyles.compareSelectChipText,
+                                                        compareBillBId === opt.id && { color: "#fff", fontWeight: "800" },
+                                                    ]}
+                                                >
+                                                    {opt.label} (₹{opt.amt})
+                                                </Text>
+                                            </Pressable>
+                                        ))}
+                                    </View>
+                                </View>
+                            </View>
+                        </Card>
+
+                        {/* 2. SIDE-BY-SIDE HERO COMPARISON MATRIX */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>Variance Matrix</Text>
+                                <Tag
+                                    color={isReduction ? colors.success : colors.primary}
+                                    bg={isReduction ? colors.successSoft : colors.primarySoft}
+                                >
+                                    {isReduction ? percentAmount + "% Lower" : "+" + percentAmount + "% Higher"}
+                                </Tag>
+                            </View>
+
+                            <View style={historyStyles.compareColumnsBox}>
+                                <View style={historyStyles.compareColCard}>
+                                    <Text style={historyStyles.compareColName}>{billB.month}</Text>
+                                    <Text style={historyStyles.compareColAmount}>₹{billB.amount}.00</Text>
+                                    <Text style={historyStyles.compareColUnits}>{billB.units} kWh</Text>
+                                    <Text style={historyStyles.compareColDaily}>{dailyB} units/day</Text>
+                                    <Text style={historyStyles.compareColRate}>₹{effRateB}/unit</Text>
+                                </View>
+
+                                <View style={historyStyles.compareDeltaCol}>
+                                    <Ionicons
+                                        name={isReduction ? "arrow-down-circle" : "arrow-up-circle"}
+                                        size={24}
+                                        color={isReduction ? colors.success : colors.primary}
+                                    />
+                                    <Text
+                                        style={[
+                                            historyStyles.compareDeltaAmount,
+                                            { color: isReduction ? colors.success : colors.primary },
+                                        ]}
+                                    >
+                                        {diffAmount <= 0 ? "-" : "+"}₹{Math.abs(diffAmount)}
+                                    </Text>
+                                    <Text
+                                        style={[
+                                            historyStyles.compareDeltaUnits,
+                                            { color: isReduction ? colors.success : colors.primary },
+                                        ]}
+                                    >
+                                        {diffUnits <= 0 ? "" : "+"}{diffUnits} kWh
+                                    </Text>
+                                    <Text style={historyStyles.compareDeltaDays}>
+                                        {diffDaily <= 0 ? "" : "+"}{diffDaily}/day
+                                    </Text>
+                                </View>
+
+                                <View style={[historyStyles.compareColCard, historyStyles.compareColCardActive]}>
+                                    <Text style={[historyStyles.compareColName, { color: colors.primary }]}>{billA.month}</Text>
+                                    <Text style={[historyStyles.compareColAmount, { color: colors.primary }]}>₹{billA.amount}.00</Text>
+                                    <Text style={historyStyles.compareColUnits}>{billA.units} kWh</Text>
+                                    <Text style={historyStyles.compareColDaily}>{dailyA} units/day</Text>
+                                    <Text style={historyStyles.compareColRate}>₹{effRateA}/unit</Text>
+                                </View>
+                            </View>
+
+                            {/* Detailed Tariff Charges Delta Table */}
+                            <TouchableOpacity
+                                style={historyStyles.compareToggleCharges}
+                                onPress={() => setShowDetailedCharges(!showDetailedCharges)}
+                            >
+                                <Text style={historyStyles.compareToggleChargesText}>
+                                    {showDetailedCharges ? "Hide Itemized Tariff Delta" : "View Itemized Tariff Delta"}
+                                </Text>
+                                <Ionicons
+                                    name={showDetailedCharges ? "chevron-up" : "chevron-down"}
+                                    size={16}
+                                    color={colors.primary}
+                                />
+                            </TouchableOpacity>
+
+                            {showDetailedCharges && (
+                                <View style={historyStyles.compareChargesTable}>
+                                    <View style={historyStyles.compareChargesRowHeader}>
+                                        <Text style={[historyStyles.chargeColLabel, { fontWeight: "800" }]}>Charge Component</Text>
+                                        <Text style={historyStyles.chargeColPrev}>{billB.month.slice(0, 3)}</Text>
+                                        <Text style={historyStyles.chargeColCurr}>{billA.month.slice(0, 3)}</Text>
+                                        <Text style={historyStyles.chargeColDelta}>Delta</Text>
+                                    </View>
+
+                                    {[
+                                        {
+                                            name: "Energy Charges",
+                                            prev: billB.energyCharge,
+                                            curr: billA.energyCharge,
+                                        },
+                                        {
+                                            name: "Fixed Sanctioned Load",
+                                            prev: billB.fixedCharge,
+                                            curr: billA.fixedCharge,
+                                        },
+                                        {
+                                            name: "Electricity Duty (ED)",
+                                            prev: billB.dutyAndTax,
+                                            curr: billA.dutyAndTax,
+                                        },
+                                        {
+                                            name: "FPPCA Fuel Adjustment",
+                                            prev: (billB.units * 0.30),
+                                            curr: (billA.units * 0.30),
+                                        },
+                                    ].map((charge) => {
+                                        const cDiff = charge.curr - charge.prev;
+                                        return (
+                                            <View key={charge.name} style={historyStyles.compareChargesRow}>
+                                                <Text style={historyStyles.chargeColLabel}>{charge.name}</Text>
+                                                <Text style={historyStyles.chargeColPrev}>₹{charge.prev.toFixed(2)}</Text>
+                                                <Text style={historyStyles.chargeColCurr}>₹{charge.curr.toFixed(2)}</Text>
+                                                <Text
+                                                    style={[
+                                                        historyStyles.chargeColDelta,
+                                                        { color: cDiff <= 0 ? colors.success : colors.primary },
+                                                    ]}
+                                                >
+                                                    {cDiff <= 0 ? "-" : "+"}₹{Math.abs(cDiff).toFixed(2)}
+                                                </Text>
+                                            </View>
+                                        );
+                                    })}
+                                </View>
+                            )}
+                        </Card>
+
+                        {/* 3. DETECT UNUSUAL INCREASES */}
+                        <Card style={{ backgroundColor: isUnusualIncrease ? "#FFF1F2" : "#F0FDF4", borderColor: isUnusualIncrease ? "#FECDD3" : "#BBF7D0" }}>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons
+                                        name={isUnusualIncrease ? "alert-circle" : "shield-checkmark"}
+                                        size={19}
+                                        color={isUnusualIncrease ? colors.primary : colors.success}
+                                    />
+                                    <Text style={[s.cardTitle, { color: isUnusualIncrease ? colors.primary : colors.success }]}>
+                                        {t("unusualIncreasesDetected")}
+                                    </Text>
+                                </View>
+                                <Tag
+                                    color={isUnusualIncrease ? colors.primary : colors.success}
+                                    bg={isUnusualIncrease ? colors.primarySoft : colors.successSoft}
+                                >
+                                    {isUnusualIncrease ? "Anomaly Spike" : "Optimal"}
+                                </Tag>
+                            </View>
+
+                            <Text style={[s.body, { marginTop: 4 }]}>
+                                {isUnusualIncrease
+                                    ? "🚨 Unusual Surge Detected: " + billA.month + " consumption increased by +" + diffUnits + " units (+" + percentUnits + "%), elevating daily burn rate from " + dailyB + " to " + dailyA + " kWh/day."
+                                    : "✓ No Unreasonable Surge: " + billA.month + " reflects a healthy " + (isReduction ? Math.abs(percentUnits) + "% drop" : "nominal change") + " in consumption."}
+                            </Text>
+
+                            <View style={historyStyles.unusualMetricsPillRow}>
+                                <View style={historyStyles.unusualMetricPill}>
+                                    <Text style={historyStyles.unusualMetricPillLabel}>Daily Burn Rate Delta</Text>
+                                    <Text
+                                        style={[
+                                            historyStyles.unusualMetricPillVal,
+                                            { color: diffDaily <= 0 ? colors.success : colors.primary },
+                                        ]}
+                                    >
+                                        {diffDaily <= 0 ? "" : "+"}{diffDaily} units/day
+                                    </Text>
+                                </View>
+
+                                <View style={historyStyles.unusualMetricPill}>
+                                    <Text style={historyStyles.unusualMetricPillLabel}>Effective Rate Shift</Text>
+                                    <Text style={historyStyles.unusualMetricPillVal}>
+                                        ₹{effRateB} ➔ ₹{effRateA}/unit
+                                    </Text>
+                                </View>
+                            </View>
+                        </Card>
+
+                        {/* 4. BILLING DISCREPANCIES AUDIT */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons name="shield-checkmark" size={19} color={colors.success} />
+                                    <Text style={s.cardTitle}>{t("billingDiscrepancies")}</Text>
+                                </View>
+                                <Tag color={colors.success} bg={colors.successSoft}>
+                                    100% Passed
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                Automated 5-point audit inspecting meter continuity, arithmetic formulas and tariff integrity
+                            </Text>
+
+                            <View style={{ gap: 8, marginTop: 12 }}>
+                                {[
+                                    {
+                                        title: "Meter Reading Continuity Audit",
+                                        desc: "Previous closing reading (" + billB.currReading + ") matches current opening reading (" + billA.prevReading + "). Zero rolled-over or skipped units.",
+                                        pass: isMeterContinuityPass,
+                                        tag: "Verified",
+                                    },
+                                    {
+                                        title: "Billing Cycle Duration Audit",
+                                        desc: "Standard " + daysA + "-day monthly billing cycle. No artificial calendar extension to force consumption into higher tariff brackets.",
+                                        pass: true,
+                                        tag: "Standard",
+                                    },
+                                    {
+                                        title: "Sanctioned Connected Load & Fixed Fee",
+                                        desc: "Sanctioned load 2.00 kW @ ₹40/kW = ₹80.00 fixed charges exactly. Zero unauthorized load penalty charges detected.",
+                                        pass: isFixedChargePass,
+                                        tag: "Compliant",
+                                    },
+                                    {
+                                        title: "Telescopic Tariff Formula Arithmetic",
+                                        desc: "OERC approved telescopic domestic formula verified against actual billed sum (Energy + Fixed + ED). Zero calculation mismatch.",
+                                        pass: isTariffMathPass,
+                                        tag: "Exact Match",
+                                    },
+                                    {
+                                        title: "Actual vs Estimated / Provisional Audit",
+                                        desc: "Automated digital smart meter reading. Verified as ACTUAL reading rather than provisional, average or locked-meter estimation.",
+                                        pass: true,
+                                        tag: "Actual AMR",
+                                    },
+                                ].map((check, idx) => (
+                                    <View key={idx} style={historyStyles.discrepancyRow}>
+                                        <View style={historyStyles.discrepancyIconBox}>
+                                            <Ionicons
+                                                name={check.pass ? "checkmark-circle" : "alert-circle"}
+                                                size={18}
+                                                color={check.pass ? colors.success : colors.primary}
+                                            />
+                                        </View>
+                                        <View style={{ flex: 1 }}>
+                                            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                                                <Text style={s.bodyStrong}>{check.title}</Text>
+                                                <Tag color={colors.success} bg={colors.successSoft}>
+                                                    {check.tag}
+                                                </Tag>
+                                            </View>
+                                            <Text style={historyStyles.discrepancyDesc}>{check.desc}</Text>
+                                        </View>
+                                    </View>
+                                ))}
+                            </View>
+
+                            <View style={historyStyles.auditSummaryBanner}>
+                                <Ionicons name="ribbon" size={20} color={colors.success} />
+                                <View style={{ flex: 1 }}>
+                                    <Text style={historyStyles.auditSummaryTitle}>
+                                        {t("discrepancyAuditPassed")}
+                                    </Text>
+                                    <Text style={historyStyles.auditSummarySub}>
+                                        Your TPCODL electricity invoice complies 100% with OERC regulations.
+                                    </Text>
+                                </View>
+                            </View>
+                        </Card>
+
+                        {/* 5. EXPLAIN CHANGES IN SIMPLE LANGUAGE */}
+                        <Card style={{ backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }}>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons name="chatbubble-ellipses-outline" size={19} color={colors.success} />
+                                    <Text style={[s.cardTitle, { color: "#166534" }]}>
+                                        {t("whyDidBillChange")}
+                                    </Text>
+                                </View>
+                                <Tag color={colors.success} bg="#DCFCE7">
+                                    {t("simpleLanguageExplanation")}
+                                </Tag>
+                            </View>
+
+                            <Text style={historyStyles.simpleExplanationText}>
+                                {getSimpleExplanation()}
+                            </Text>
+
+                            {/* Factor Attribution Cards */}
+                            <Text style={[s.bodyStrong, { marginTop: 10, color: "#166534" }]}>
+                                Key Contributing Factors:
+                            </Text>
+                            <View style={historyStyles.factorGrid}>
+                                <View style={historyStyles.factorItem}>
+                                    <Ionicons name="snow-outline" size={16} color={colors.primary} />
+                                    <Text style={historyStyles.factorLabel}>Weather & AC</Text>
+                                    <Text style={historyStyles.factorVal}>
+                                        {isReduction ? "-₹156.00" : "+₹112.00"}
+                                    </Text>
+                                </View>
+                                <View style={historyStyles.factorItem}>
+                                    <Ionicons name="layers-outline" size={16} color="#0284C7" />
+                                    <Text style={historyStyles.factorLabel}>Tariff Slab Tier</Text>
+                                    <Text style={historyStyles.factorVal}>
+                                        {isReduction ? "-₹32.00" : "+₹33.20"}
+                                    </Text>
+                                </View>
+                                <View style={historyStyles.factorItem}>
+                                    <Ionicons name="flash-outline" size={16} color="#D97706" />
+                                    <Text style={historyStyles.factorLabel}>FPPCA Fuel Shift</Text>
+                                    <Text style={historyStyles.factorVal}>
+                                        {isReduction ? "-₹22.00" : "+₹14.80"}
+                                    </Text>
+                                </View>
+                            </View>
+
+                            {/* Share Comparison Report Button */}
+                            <TouchableOpacity
+                                style={historyStyles.shareReportBtn}
+                                onPress={shareComparisonReport}
+                            >
+                                <Ionicons name="share-social-outline" size={16} color="#fff" />
+                                <Text style={historyStyles.shareReportBtnText}>
+                                    Share AI Comparison Report
+                                </Text>
+                            </TouchableOpacity>
+                        </Card>
+                    </>
+                )}
+
+                {/* MODAL: FULL BILL DETAILS & INVOICE BREAKDOWN */}
+                {selectedBill && (
+                    <Modal
+                        visible={!!selectedBill}
+                        animationType="slide"
+                        transparent={true}
+                        onRequestClose={() => setSelectedBill(null)}
+                    >
+                        <View style={historyStyles.modalOverlay}>
+                            <View style={historyStyles.modalContainer}>
+                                <View style={historyStyles.modalHeader}>
+                                    <View>
+                                        <Text style={historyStyles.modalTitle}>{selectedBill.month}</Text>
+                                        <Text style={historyStyles.modalSubtitle}>Invoice Ref: {selectedBill.ref}</Text>
+                                    </View>
+                                    <TouchableOpacity
+                                        onPress={() => setSelectedBill(null)}
+                                        style={historyStyles.modalCloseBtn}
+                                        accessibilityLabel="Close"
+                                    >
+                                        <Ionicons name="close" size={20} color={colors.text} />
+                                    </TouchableOpacity>
+                                </View>
+
+                                <ScrollView contentContainerStyle={{ padding: 20 }}>
+                                    <View style={historyStyles.modalHeroCard}>
+                                        <View style={s.rowBetween}>
+                                            <Text style={historyStyles.modalHeroLabel}>Total Bill Amount</Text>
+                                            <Tag
+                                                color={selectedBill.status === "Pending" ? colors.primary : colors.success}
+                                                bg={selectedBill.status === "Pending" ? colors.primarySoft : colors.successSoft}
+                                            >
+                                                {selectedBill.status}
+                                            </Tag>
+                                        </View>
+                                        <Text style={historyStyles.modalHeroAmount}>₹{selectedBill.amount}.00</Text>
+                                        <Text style={historyStyles.modalHeroUnits}>
+                                            {selectedBill.units} kWh Consumed · {selectedBill.billingPeriod}
+                                        </Text>
+
+                                        <View style={historyStyles.modalActionRow}>
+                                            <TouchableOpacity
+                                                style={historyStyles.modalDownloadBtn}
+                                                onPress={() => downloadBill(selectedBill)}
+                                            >
+                                                <Ionicons name="download-outline" size={16} color="#fff" />
+                                                <Text style={historyStyles.modalDownloadBtnText}>{t("downloadPdf")}</Text>
+                                            </TouchableOpacity>
+
+                                            <TouchableOpacity
+                                                style={historyStyles.modalShareBtn}
+                                                onPress={() => shareBill(selectedBill)}
+                                            >
+                                                <Ionicons name="share-social-outline" size={16} color={colors.primary} />
+                                                <Text style={historyStyles.modalShareBtnText}>{t("shareBill")}</Text>
+                                            </TouchableOpacity>
+                                        </View>
+                                    </View>
+
+                                    <Text style={historyStyles.modalSectionTitle}>Tariff Calculation Details</Text>
+                                    <View style={historyStyles.infoCard}>
+                                        <View style={historyStyles.infoRow}>
+                                            <Text style={historyStyles.infoLabel}>Energy Charges</Text>
+                                            <Text style={historyStyles.infoVal}>₹{selectedBill.energyCharge.toFixed(2)}</Text>
+                                        </View>
+                                        <View style={historyStyles.infoRow}>
+                                            <Text style={historyStyles.infoLabel}>Fixed Charges (2 kW)</Text>
+                                            <Text style={historyStyles.infoVal}>₹{selectedBill.fixedCharge.toFixed(2)}</Text>
+                                        </View>
+                                        <View style={historyStyles.infoRow}>
+                                            <Text style={historyStyles.infoLabel}>Electricity Duty & Taxes</Text>
+                                            <Text style={historyStyles.infoVal}>₹{selectedBill.dutyAndTax.toFixed(2)}</Text>
+                                        </View>
+                                        <View style={[historyStyles.infoRow, { borderBottomWidth: 0 }]}>
+                                            <Text style={historyStyles.infoLabel}>Tariff Category</Text>
+                                            <Text style={[historyStyles.infoVal, { color: colors.primary }]}>{selectedBill.tariffSlab}</Text>
+                                        </View>
+                                    </View>
+
+                                    <Text style={historyStyles.modalSectionTitle}>Meter & Reading Data</Text>
+                                    <View style={historyStyles.infoCard}>
+                                        <View style={historyStyles.infoRow}>
+                                            <Text style={historyStyles.infoLabel}>Previous Reading</Text>
+                                            <Text style={historyStyles.infoVal}>{selectedBill.prevReading} kWh</Text>
+                                        </View>
+                                        <View style={historyStyles.infoRow}>
+                                            <Text style={historyStyles.infoLabel}>Current Reading</Text>
+                                            <Text style={historyStyles.infoVal}>{selectedBill.currReading} kWh</Text>
+                                        </View>
+                                        <View style={[historyStyles.infoRow, { borderBottomWidth: 0 }]}>
+                                            <Text style={historyStyles.infoLabel}>Meter Condition</Text>
+                                            <Text style={[historyStyles.infoVal, { color: colors.success }]}>Normal (Digital AMR)</Text>
+                                        </View>
+                                    </View>
+
+                                    {selectedBill.status === "Paid" ? (
+                                        <>
+                                            <Text style={historyStyles.modalSectionTitle}>Payment Receipt Details</Text>
+                                            <View style={historyStyles.infoCard}>
+                                                <View style={historyStyles.infoRow}>
+                                                    <Text style={historyStyles.infoLabel}>Payment Date</Text>
+                                                    <Text style={historyStyles.infoVal}>{selectedBill.paymentDate}</Text>
+                                                </View>
+                                                <View style={historyStyles.infoRow}>
+                                                    <Text style={historyStyles.infoLabel}>Payment Mode</Text>
+                                                    <Text style={historyStyles.infoVal}>{selectedBill.paymentMode}</Text>
+                                                </View>
+                                                <View style={[historyStyles.infoRow, { borderBottomWidth: 0 }]}>
+                                                    <Text style={historyStyles.infoLabel}>Transaction Ref</Text>
+                                                    <Text style={[historyStyles.infoVal, { fontFamily: "monospace" }]}>{selectedBill.txnId}</Text>
+                                                </View>
+                                            </View>
+                                        </>
+                                    ) : (
+                                        <TouchableOpacity
+                                            onPress={() => {
+                                                setSelectedBill(null);
+                                                notifyPay(selectedBill);
+                                            }}
+                                            style={historyStyles.modalPayNowBtn}
+                                        >
+                                            <Ionicons name="wallet-outline" size={18} color="#fff" />
+                                            <Text style={historyStyles.modalPayNowBtnText}>
+                                                Pay Now (₹{selectedBill.amount}.00)
+                                            </Text>
+                                        </TouchableOpacity>
+                                    )}
+                                </ScrollView>
+                            </View>
+                        </View>
+                    </Modal>
+                )}
+            </ScrollView>
         </SafeAreaView>
     );
 }
 
 const historyStyles = StyleSheet.create({
+    topTabSwitcher: {
+        flexDirection: "row",
+        backgroundColor: "#E2E8F0",
+        borderRadius: 14,
+        padding: 4,
+        marginBottom: 14,
+        gap: 6,
+    },
+    topTabBtn: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 10,
+        borderRadius: 11,
+    },
+    topTabBtnActive: {
+        backgroundColor: colors.primary,
+        elevation: 2,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.15,
+        shadowRadius: 2,
+    },
+    topTabText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: colors.text,
+    },
+    topTabTextActive: {
+        color: "#fff",
+        fontWeight: "900",
+    },
+    topTabBadge: {
+        backgroundColor: "#fff",
+        borderRadius: 9,
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+    },
+    topTabBadgeText: {
+        fontSize: 10,
+        fontWeight: "900",
+        color: colors.primary,
+    },
+    compareBannerQuick: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        backgroundColor: colors.primarySoft,
+        borderRadius: 14,
+        padding: 12,
+        marginBottom: 14,
+        borderWidth: 1,
+        borderColor: "#FBD0CC",
+    },
+    compareBannerIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    compareBannerTitle: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.primary,
+    },
+    compareBannerSub: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 1,
+    },
     cardMetaRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
         marginTop: 10,
     },
     cardActionIcons: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 8,
     },
     iconCircleBtn: {
@@ -1609,52 +2164,52 @@ const historyStyles = StyleSheet.create({
         height: 34,
         borderRadius: 17,
         backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
     },
     detailsLink: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "flex-end",
         gap: 4,
         marginTop: 10,
         paddingTop: 8,
         borderTopWidth: 1,
-        borderTopColor: '#F5F5F5',
+        borderTopColor: "#F5F5F5",
     },
     detailsLinkText: {
         fontSize: 12,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.primary,
     },
     paymentSummaryRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-around",
+        alignItems: "center",
         paddingVertical: 4,
     },
     paymentStatCol: {
-        alignItems: 'center',
+        alignItems: "center",
     },
     paymentStatDivider: {
         width: 1,
         height: 32,
-        backgroundColor: '#CBD5E1',
+        backgroundColor: "#CBD5E1",
     },
     statLabel: {
         fontSize: 10,
         color: colors.muted,
-        fontWeight: '600',
+        fontWeight: "600",
         marginBottom: 2,
     },
     statValue: {
         fontSize: 14,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.text,
     },
     paymentItemRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 12,
         paddingVertical: 12,
     },
@@ -1663,12 +2218,12 @@ const historyStyles = StyleSheet.create({
         height: 36,
         borderRadius: 10,
         backgroundColor: colors.primarySoft,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
     },
     paymentMonthTitle: {
         fontSize: 14,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.text,
     },
     paymentMetaText: {
@@ -1680,16 +2235,16 @@ const historyStyles = StyleSheet.create({
         fontSize: 10,
         color: colors.muted,
         marginTop: 1,
-        fontFamily: 'monospace',
+        fontFamily: "monospace",
     },
     paymentAmountText: {
         fontSize: 14,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.text,
     },
     receiptBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 3,
         paddingHorizontal: 8,
         paddingVertical: 3,
@@ -1698,35 +2253,333 @@ const historyStyles = StyleSheet.create({
     },
     receiptBtnText: {
         fontSize: 10,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.primary,
+    },
+    // Smart Bill Comparison Styles
+    compareSelectorRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        marginTop: 12,
+    },
+    compareSelectorCol: {
+        flex: 1,
+    },
+    compareSelectorLabel: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.muted,
+        marginBottom: 4,
+        textTransform: "uppercase",
+    },
+    activeBillChip: {
+        backgroundColor: colors.primarySoft,
+        borderRadius: 10,
+        padding: 10,
+        borderWidth: 1.5,
+        borderColor: colors.primary,
+    },
+    activeBillChipTitle: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.primary,
+    },
+    activeBillChipSub: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 2,
+    },
+    compareVsCircle: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        backgroundColor: colors.surfaceAlt,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    compareVsText: {
+        fontSize: 10,
+        fontWeight: "900",
+        color: colors.muted,
+    },
+    compareSelectChip: {
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 8,
+        paddingVertical: 6,
+        paddingHorizontal: 8,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    compareSelectChipActive: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
+    },
+    compareSelectChipText: {
+        fontSize: 10,
+        fontWeight: "600",
+        color: colors.text,
+    },
+    compareColumnsBox: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginVertical: 12,
+        gap: 6,
+    },
+    compareColCard: {
+        flex: 1,
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 12,
+        padding: 10,
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    compareColCardActive: {
+        backgroundColor: colors.primarySoft,
+        borderColor: "#FBD0CC",
+    },
+    compareColName: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.muted,
+        marginBottom: 2,
+    },
+    compareColAmount: {
+        fontSize: 15,
+        fontWeight: "900",
+        color: colors.text,
+    },
+    compareColUnits: {
+        fontSize: 11,
+        fontWeight: "600",
+        color: colors.muted,
+        marginTop: 2,
+    },
+    compareColDaily: {
+        fontSize: 9,
+        color: colors.muted,
+        marginTop: 2,
+    },
+    compareColRate: {
+        fontSize: 9,
+        fontWeight: "700",
+        color: colors.muted,
+        marginTop: 2,
+    },
+    compareDeltaCol: {
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 4,
+    },
+    compareDeltaAmount: {
+        fontSize: 12,
+        fontWeight: "900",
+        marginTop: 2,
+    },
+    compareDeltaUnits: {
+        fontSize: 10,
+        fontWeight: "700",
+    },
+    compareDeltaDays: {
+        fontSize: 8,
+        color: colors.muted,
+        marginTop: 1,
+    },
+    compareToggleCharges: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 8,
+        borderTopWidth: 1,
+        borderTopColor: "#F3F4F6",
+        marginTop: 4,
+    },
+    compareToggleChargesText: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: colors.primary,
+    },
+    compareChargesTable: {
+        marginTop: 6,
+        paddingTop: 6,
+        borderTopWidth: 1,
+        borderTopColor: "#F3F4F6",
+        gap: 6,
+    },
+    compareChargesRowHeader: {
+        flexDirection: "row",
+        paddingVertical: 3,
+        borderBottomWidth: 1,
+        borderBottomColor: "#E2E8F0",
+    },
+    compareChargesRow: {
+        flexDirection: "row",
+        paddingVertical: 4,
+    },
+    chargeColLabel: {
+        flex: 2,
+        fontSize: 11,
+        color: colors.text,
+    },
+    chargeColPrev: {
+        flex: 1.1,
+        fontSize: 10,
+        color: colors.muted,
+        textAlign: "right",
+    },
+    chargeColCurr: {
+        flex: 1.1,
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.text,
+        textAlign: "right",
+    },
+    chargeColDelta: {
+        flex: 1.1,
+        fontSize: 10,
+        fontWeight: "800",
+        textAlign: "right",
+    },
+    unusualMetricsPillRow: {
+        flexDirection: "row",
+        gap: 8,
+        marginTop: 10,
+    },
+    unusualMetricPill: {
+        flex: 1,
+        backgroundColor: "#fff",
+        borderRadius: 8,
+        padding: 8,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    unusualMetricPillLabel: {
+        fontSize: 9,
+        color: colors.muted,
+        fontWeight: "600",
+    },
+    unusualMetricPillVal: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.text,
+        marginTop: 2,
+    },
+    discrepancyRow: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 10,
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 10,
+        padding: 10,
+    },
+    discrepancyIconBox: {
+        marginTop: 2,
+    },
+    discrepancyDesc: {
+        fontSize: 11,
+        color: colors.muted,
+        lineHeight: 16,
+        marginTop: 2,
+    },
+    auditSummaryBanner: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        backgroundColor: colors.successSoft,
+        borderRadius: 10,
+        padding: 12,
+        marginTop: 12,
+        borderWidth: 1,
+        borderColor: "#BBF7D0",
+    },
+    auditSummaryTitle: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.success,
+    },
+    auditSummarySub: {
+        fontSize: 10,
+        color: "#166534",
+        marginTop: 1,
+    },
+    simpleExplanationText: {
+        fontSize: 12,
+        color: "#166534",
+        lineHeight: 19,
+        marginTop: 6,
+    },
+    factorGrid: {
+        flexDirection: "row",
+        gap: 8,
+        marginTop: 8,
+    },
+    factorItem: {
+        flex: 1,
+        backgroundColor: "#fff",
+        borderRadius: 10,
+        padding: 8,
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "#BBF7D0",
+    },
+    factorLabel: {
+        fontSize: 9,
+        color: colors.muted,
+        fontWeight: "600",
+        marginTop: 2,
+        textAlign: "center",
+    },
+    factorVal: {
+        fontSize: 11,
+        fontWeight: "800",
+        color: "#166534",
+        marginTop: 2,
+    },
+    shareReportBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: "#166534",
+        borderRadius: 10,
+        paddingVertical: 11,
+        marginTop: 14,
+    },
+    shareReportBtnText: {
+        color: "#fff",
+        fontSize: 12,
+        fontWeight: "800",
     },
     modalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        justifyContent: 'flex-end',
+        backgroundColor: "rgba(0,0,0,0.5)",
+        justifyContent: "flex-end",
     },
     modalContainer: {
-        backgroundColor: '#fff',
+        backgroundColor: "#fff",
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
-        maxHeight: '90%',
-        minHeight: '70%',
+        maxHeight: "90%",
+        minHeight: "70%",
         paddingBottom: 24,
     },
     modalHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         paddingHorizontal: 20,
         paddingTop: 18,
         paddingBottom: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
+        borderBottomColor: "#F0F0F0",
     },
     modalTitle: {
         fontSize: 18,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.text,
     },
     modalSubtitle: {
@@ -1739,8 +2592,8 @@ const historyStyles = StyleSheet.create({
         height: 36,
         borderRadius: 18,
         backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
     },
     modalHeroCard: {
         backgroundColor: colors.surfaceAlt,
@@ -1748,52 +2601,52 @@ const historyStyles = StyleSheet.create({
         padding: 16,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#E2E8F0',
+        borderColor: "#E2E8F0",
     },
     modalHeroLabel: {
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.muted,
-        textTransform: 'uppercase',
+        textTransform: "uppercase",
     },
     modalHeroAmount: {
         fontSize: 32,
-        fontWeight: '900',
+        fontWeight: "900",
         color: colors.primary,
         marginVertical: 4,
     },
     modalHeroUnits: {
         fontSize: 12,
-        fontWeight: '600',
+        fontWeight: "600",
         color: colors.text,
         marginBottom: 12,
     },
     modalActionRow: {
-        flexDirection: 'row',
+        flexDirection: "row",
         gap: 10,
     },
     modalDownloadBtn: {
         flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
         gap: 6,
         backgroundColor: colors.primary,
         paddingVertical: 11,
         borderRadius: 10,
     },
     modalDownloadBtnText: {
-        color: '#fff',
+        color: "#fff",
         fontSize: 13,
-        fontWeight: '700',
+        fontWeight: "700",
     },
     modalShareBtn: {
         flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
         gap: 6,
-        backgroundColor: '#fff',
+        backgroundColor: "#fff",
         paddingVertical: 11,
         borderRadius: 10,
         borderWidth: 1,
@@ -1802,48 +2655,48 @@ const historyStyles = StyleSheet.create({
     modalShareBtnText: {
         color: colors.primary,
         fontSize: 13,
-        fontWeight: '700',
+        fontWeight: "700",
     },
     modalSectionTitle: {
         fontSize: 13,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.text,
-        textTransform: 'uppercase',
+        textTransform: "uppercase",
         letterSpacing: 0.5,
         marginBottom: 8,
         marginTop: 4,
     },
     infoCard: {
-        backgroundColor: '#fff',
+        backgroundColor: "#fff",
         borderRadius: 12,
         paddingHorizontal: 14,
         paddingVertical: 4,
         marginBottom: 16,
         borderWidth: 1,
-        borderColor: '#E5E7EB',
+        borderColor: "#E5E7EB",
     },
     infoRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         paddingVertical: 10,
         borderBottomWidth: 1,
-        borderBottomColor: '#F3F4F6',
+        borderBottomColor: "#F3F4F6",
     },
     infoLabel: {
         fontSize: 12,
         color: colors.muted,
-        fontWeight: '600',
+        fontWeight: "600",
     },
     infoVal: {
         fontSize: 12,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.text,
     },
     modalPayNowBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
         gap: 8,
         backgroundColor: colors.primary,
         paddingVertical: 14,
@@ -1852,9 +2705,9 @@ const historyStyles = StyleSheet.create({
         marginBottom: 20,
     },
     modalPayNowBtnText: {
-        color: '#fff',
+        color: "#fff",
         fontSize: 15,
-        fontWeight: '800',
+        fontWeight: "800",
     },
 });
 

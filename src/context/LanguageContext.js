@@ -151,6 +151,25 @@ const translations = {
         tapToComplete: 'Tap to mark done',
         habitScore: 'Eco Score',
 
+        // Smart Bill Comparison
+        smartBillComparison: 'Smart Bill Comparison',
+        smartBillComparisonSubtitle: 'Compare bills, detect unusual increases & audit discrepancies',
+        selectBillsToCompare: 'Select Bills to Compare',
+        currentBillLabel: 'Current Bill',
+        previousBillLabel: 'Previous Bill',
+        unusualIncreasesDetected: 'Unusual Increase Detection',
+        billingDiscrepancies: 'Billing Discrepancies Audit',
+        discrepancyAuditPassed: 'Audit Passed: Zero billing errors detected',
+        simpleLanguageExplanation: 'Simple Explanation',
+        effectiveUnitRate: 'Effective Rate / Unit',
+        billedDays: 'Billed Days',
+        readingAudit: 'Meter Reading Audit',
+        tariffMathAudit: 'Tariff Arithmetic Audit',
+        cycleDurationAudit: 'Cycle Duration Audit',
+        loadPenaltyAudit: 'Load Penalty Audit',
+        compareNow: 'Compare Invoices',
+        whyDidBillChange: 'Why Did My Bill Change?',
+
         // Profile
         profile: 'My Profile',
         profileSubtitle: 'Manage your account and preferences',
@@ -325,6 +344,25 @@ const translations = {
         tapToComplete: 'पूरा करने के लिए टैप करें',
         habitScore: 'इको स्कोर',
 
+        // Smart Bill Comparison
+        smartBillComparison: 'स्मार्ट बिल तुलना',
+        smartBillComparisonSubtitle: 'बिलों की तुलना करें, असामान्य वृद्धि और बिलिंग विसंगतियों की जांच करें',
+        selectBillsToCompare: 'तुलना के लिए बिल चुनें',
+        currentBillLabel: 'वर्तमान बिल',
+        previousBillLabel: 'पिछला बिल',
+        unusualIncreasesDetected: 'असामान्य वृद्धि का पता चला',
+        billingDiscrepancies: 'बिलिंग विसंगतियों की जांच',
+        discrepancyAuditPassed: 'ऑडिट पास: कोई बिलिंग त्रुटि नहीं मिली',
+        simpleLanguageExplanation: 'सरल भाषा में विवरण',
+        effectiveUnitRate: 'प्रभावी दर / यूनिट',
+        billedDays: 'बिलिंग के दिन',
+        readingAudit: 'मीटर रीडिंग जांच',
+        tariffMathAudit: 'टैरिफ गणना जांच',
+        cycleDurationAudit: 'बिलिंग अवधि जांच',
+        loadPenaltyAudit: 'स्वीकृत लोड जांच',
+        compareNow: 'बिलों की तुलना करें',
+        whyDidBillChange: 'मेरा बिल क्यों बदला?',
+
         // Profile
         profile: 'मेरी प्रोफाइल',
         profileSubtitle: 'अपना अकाउंट और प्राथमिकताएं प्रबंधित करें',
@@ -498,6 +536,25 @@ const translations = {
         practicedToday: 'ଆଜି ସମ୍ପୂର୍ଣ୍ଣ',
         tapToComplete: 'ସମ୍ପୂର୍ଣ୍ଣ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ',
         habitScore: 'ଇକୋ ସ୍କୋର୍',
+
+        // Smart Bill Comparison
+        smartBillComparison: 'ସ୍ମାର୍ଟ ବିଲ୍ ତୁଳନା',
+        smartBillComparisonSubtitle: 'ବିଲ୍ ତୁଳନା କରନ୍ତୁ, ଅସ୍ୱାଭାବିକ ବୃଦ୍ଧି ଓ ତ୍ରୁଟି ଯାଞ୍ଚ କରନ୍ତୁ',
+        selectBillsToCompare: 'ତୁଳନା ପାଇଁ ବିଲ୍ ବାଛନ୍ତୁ',
+        currentBillLabel: 'ବର୍ତ୍ତମାନର ବିଲ୍',
+        previousBillLabel: 'ପୂର୍ବ ବିଲ୍',
+        unusualIncreasesDetected: 'ଅସ୍ୱାଭାବିକ ବୃଦ୍ଧି ଚିହ୍ନଟ',
+        billingDiscrepancies: 'ବିଲିଂ ତ୍ରୁଟି ନିରୀକ୍ଷଣ',
+        discrepancyAuditPassed: 'ଅଡିଟ୍ ସଫଳ: କୌଣସି ବିଲିଂ ତ୍ରୁଟି ମିଳିନାହିଁ',
+        simpleLanguageExplanation: 'ସହଜ ଭାଷାରେ ବୁଝନ୍ତୁ',
+        effectiveUnitRate: 'ପ୍ରଭାବୀ ଦର / ୟୁନିଟ୍',
+        billedDays: 'ବିଲିଂ ଦିନ',
+        readingAudit: 'ମିଟର ରିଡିଂ ଯାଞ୍ଚ',
+        tariffMathAudit: 'ଟାରିଫ୍ ହିସାବ ଯାଞ୍ଚ',
+        cycleDurationAudit: 'ବିଲିଂ ଅବଧି ଯାଞ୍ଚ',
+        loadPenaltyAudit: 'ଲୋଡ୍ ଜୋରିମାନା ଯାଞ୍ଚ',
+        compareNow: 'ବିଲ୍ ତୁଳନା କରନ୍ତୁ',
+        whyDidBillChange: 'ମୋ ବିଲ୍ କାହିଁକି ବଦଳିଲା?',
 
         // Profile
         profile: 'ମୋ ପ୍ରୋଫାଇଲ୍',
