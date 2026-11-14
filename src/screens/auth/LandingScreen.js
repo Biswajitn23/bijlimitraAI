@@ -6,6 +6,7 @@ import {
     StyleSheet,
     ScrollView,
     StatusBar,
+    Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -81,10 +82,12 @@ export default function LandingScreen({ navigation }) {
             >
                 {/* Hero Header */}
                 <View style={styles.heroSection}>
-                    <AnimatedEnergyPulse size={72} color={isDark ? '#38BDF8' : '#2563EB'} pulseSpeed={2200}>
-                        <View style={[styles.heroLogo, { backgroundColor: isDark ? '#2563EB' : '#1E40AF' }]}>
-                            <Ionicons name="flash" size={36} color="#FFFFFF" />
-                        </View>
+                    <AnimatedEnergyPulse size={80} color={isDark ? '#38BDF8' : '#2563EB'} pulseSpeed={2200}>
+                        <Image
+                            source={require('../../../assets/icon.png')}
+                            style={{ width: 68, height: 68, borderRadius: 16 }}
+                            resizeMode="cover"
+                        />
                     </AnimatedEnergyPulse>
 
                     <Text

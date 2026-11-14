@@ -7,6 +7,7 @@ import {
     Easing,
     TouchableOpacity,
     StatusBar,
+    Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -90,10 +91,12 @@ export default function SplashScreen({ navigation }) {
 
                 {/* Concentric Energy Pulse Logo */}
                 <View style={styles.logoWrapper}>
-                    <AnimatedEnergyPulse size={96} color="#F59E0B" pulseSpeed={1400}>
-                        <View style={styles.logoCircle}>
-                            <Ionicons name="flash" size={48} color="#FFFFFF" />
-                        </View>
+                    <AnimatedEnergyPulse size={104} color="#38BDF8" pulseSpeed={1800}>
+                        <Image
+                            source={require('../../../assets/icon.png')}
+                            style={{ width: 84, height: 84, borderRadius: 20 }}
+                            resizeMode="cover"
+                        />
                     </AnimatedEnergyPulse>
                 </View>
 

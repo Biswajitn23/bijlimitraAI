@@ -5995,10 +5995,19 @@ export function ProfileScreen() {
                 </Card>
 
                 {/* App Version Info */}
-                <Card style={{ backgroundColor: colors.surfaceAlt }}>
-                    <Text style={s.cardTitle}>BijliMitra AI</Text>
-                    <Text style={s.muted}>{t("versionInfo")}</Text>
-                    <Text style={[s.muted, { marginTop: 4 }]}>{t("privacyNote")}</Text>
+                <Card>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                        <Image
+                            source={require("../../assets/icon.png")}
+                            style={{ width: 44, height: 44, borderRadius: 10 }}
+                            resizeMode="cover"
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={[s.cardTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>BijliMitra AI</Text>
+                            <Text style={[s.muted, { color: isDark ? '#94A3B8' : '#64748B' }]}>{t("versionInfo")}</Text>
+                        </View>
+                    </View>
+                    <Text style={[s.muted, { marginTop: 8, color: isDark ? '#64748B' : '#94A3B8' }]}>{t("privacyNote")}</Text>
                 </Card>
             </ScrollView>
 
