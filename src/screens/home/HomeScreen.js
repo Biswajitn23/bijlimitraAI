@@ -15,6 +15,8 @@ import colors from '../../theme/colors';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsModal, CalculatorModal, ConnectionsModal, OfflineStatusBanner } from '../../components/FeatureModals';
+import { useTheme } from '../../context/ThemeContext';
+import { AnimatedElectricMeter, LiveGridWave, FloatingElectricSpark } from '../../components/EnergyGraphics';
 
 const homeTranslations = {
     English: {
@@ -172,6 +174,7 @@ function QuickCard({ icon, title, subtitle, tint = colors.surfaceAlt, onPress })
 export default function HomeScreen({ navigation }) {
     const { language, setLanguage } = useLanguage();
     const { currentUser, userSpecificData } = useAuth();
+    const { colors: themeColors, isDark } = useTheme();
     const [isNotifModalVisible, setIsNotifModalVisible] = React.useState(false);
     const [isCalcModalVisible, setIsCalcModalVisible] = React.useState(false);
     const [isConnModalVisible, setIsConnModalVisible] = React.useState(false);
@@ -214,7 +217,7 @@ export default function HomeScreen({ navigation }) {
                     </View>
 
                     <View style={{ flex: 1 }}>
-                        <Text style={s.brand}>BijliMitra AI</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={s.brand}>BijliMitra AI</Text><FloatingElectricSpark size={16} color={isDark ? '#38BDF8' : '#F59E0B'} /></View>
                         <Text style={s.brandSub}>SMART ENERGY COMPANION</Text>
                     </View>
 
@@ -355,6 +358,14 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
+                {/* LIVE SMART METER ANIMATION GRAPHIC */}
+                <AnimatedElectricMeter
+                    consumerNumber={currentUser?.consumerNumber || "10084729104"}
+                    reading={userSpecificData?.bills?.[0]?.currReading || 14788}
+                    units={userSpecificData?.stats?.currentMonthUnits || 240}
+                    status="ACTIVE · 50Hz"
+                />
+
                 {/* SCAN AND UPLOAD */}
                 <View style={s.scanCard}>
                     <View style={s.scanIcon}>
@@ -432,6 +443,9 @@ export default function HomeScreen({ navigation }) {
                         onPress={() => notify('Meter Check')}
                     />
                 </View>
+
+                {/* LIVE GRID TELEMETRY ANIMATION */}
+                <LiveGridWave frequency="50.02 Hz" voltage="231.8 V" />
 
                 {/* AI RECOMMENDATIONS CALLOUT BANNER */}
                 <Pressable

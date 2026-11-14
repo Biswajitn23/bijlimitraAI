@@ -22,6 +22,7 @@ import colors from '../theme/colors';
 import { useLanguage } from '../context/LanguageContext';
 import { useAuth } from '../context/AuthContext';
 import backendService from '../services/backendService';
+import { useTheme } from '../context/ThemeContext';
 
 const money = (n) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -5390,6 +5391,7 @@ export function AssistantScreen() {
 export function ProfileScreen() {
     const { language, setLanguage, t } = useLanguage();
     const { currentUser, session, logout, switchUser, users, updateUserProfile, userSpecificData } = useAuth();
+    const { themeMode, setThemeMode, isDark } = useTheme();
 
     // User Profile Data (initialized from AuthContext)
     const [profile, setProfile] = useState({
@@ -5859,6 +5861,78 @@ export function ProfileScreen() {
                                     ) : (
                                         <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
                                     )}
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </Card>
+
+                {/* 4d. APP THEME & APPEARANCE (DARK / LIGHT / CYBER ELECTRIC) */}
+                <Card style={{ backgroundColor: isDark ? "#111827" : "#FFFFFF", borderColor: isDark ? "#1E293B" : colors.border }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                            <Ionicons name={isDark ? "moon" : "sunny"} size={18} color={isDark ? "#38BDF8" : "#F59E0B"} />
+                            <Text style={[s.cardTitle, isDark && { color: "#F8FAFC" }]}>Appearance & Theme</Text>
+                        </View>
+                        <View style={{
+                            backgroundColor: isDark ? "rgba(56, 189, 248, 0.15)" : "#FEF3C7",
+                            paddingHorizontal: 8,
+                            paddingVertical: 3,
+                            borderRadius: 12,
+                        }}>
+                            <Text style={{ fontSize: 10, fontWeight: "800", color: isDark ? "#38BDF8" : "#D97706" }}>
+                                {themeMode.toUpperCase()} MODE
+                            </Text>
+                        </View>
+                    </View>
+
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                        {[
+                            { id: "light", label: "Light", icon: "sunny-outline", desc: "Clean & Crisp" },
+                            { id: "dark", label: "Dark", icon: "moon-outline", desc: "Cyber Slate" },
+                            { id: "electric", label: "Electric", icon: "flash-outline", desc: "Neon Grid" },
+                        ].map((th) => {
+                            const isSelected = themeMode === th.id;
+                            return (
+                                <TouchableOpacity
+                                    key={th.id}
+                                    style={{
+                                        flex: 1,
+                                        paddingVertical: 12,
+                                        paddingHorizontal: 8,
+                                        borderRadius: 12,
+                                        alignItems: "center",
+                                        backgroundColor: isSelected
+                                            ? (th.id === "dark" ? "#1E293B" : th.id === "electric" ? "#0F172A" : "#EFF6FF")
+                                            : (isDark ? "#1F2937" : "#F8FAFC"),
+                                        borderWidth: 1.5,
+                                        borderColor: isSelected
+                                            ? (th.id === "dark" ? "#38BDF8" : th.id === "electric" ? "#FACC15" : colors.primary)
+                                            : (isDark ? "#374151" : "#E2E8F0"),
+                                    }}
+                                    onPress={() => setThemeMode(th.id)}
+                                    activeOpacity={0.75}
+                                >
+                                    <Ionicons
+                                        name={th.icon}
+                                        size={20}
+                                        color={isSelected
+                                            ? (th.id === "dark" ? "#38BDF8" : th.id === "electric" ? "#FACC15" : colors.primary)
+                                            : (isDark ? "#94A3B8" : "#64748B")}
+                                    />
+                                    <Text style={{
+                                        fontSize: 12,
+                                        fontWeight: "700",
+                                        marginTop: 4,
+                                        color: isSelected
+                                            ? (th.id === "dark" ? "#38BDF8" : th.id === "electric" ? "#FACC15" : colors.primary)
+                                            : (isDark ? "#E2E8F0" : "#334155"),
+                                    }}>
+                                        {th.label}
+                                    </Text>
+                                    <Text style={{ fontSize: 9, color: isDark ? "#94A3B8" : "#64748B", marginTop: 2 }}>
+                                        {th.desc}
+                                    </Text>
                                 </TouchableOpacity>
                             );
                         })}
