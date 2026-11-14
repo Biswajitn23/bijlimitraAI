@@ -18,8 +18,14 @@ const Tab = createBottomTabNavigator();
 
 // Awesome Animated Tab Button with Lift, Scale & Glow Capsule
 function AnimatedAwesomeTabButton(props) {
-    const { item, onPress, onLongPress, colors, isDark } = props || {};
-    const focused = Boolean(props?.focused ?? props?.accessibilityState?.selected ?? false);
+    const { colors: themeColors, isDark: themeIsDark } = useTheme();
+    const safeProps = props || {};
+    const item = safeProps.item;
+    const onPress = safeProps.onPress;
+    const onLongPress = safeProps.onLongPress;
+    const colors = safeProps.colors || themeColors;
+    const isDark = safeProps.isDark !== undefined ? safeProps.isDark : themeIsDark;
+    const focused = Boolean(safeProps.focused ?? safeProps.accessibilityState?.selected ?? false);
 
     // Dynamic animation values
     const scaleAnim = useRef(new Animated.Value(focused ? 1.08 : 1)).current;
@@ -55,7 +61,6 @@ function AnimatedAwesomeTabButton(props) {
         return (
             <TouchableOpacity
                 onPress={onPress}
-                onLongPress={onLongPress}
                 activeOpacity={0.85}
                 style={styles.centerBtnContainer}
             >
@@ -107,7 +112,6 @@ function AnimatedAwesomeTabButton(props) {
     return (
         <TouchableOpacity
             onPress={onPress}
-            onLongPress={onLongPress}
             activeOpacity={0.7}
             style={styles.tabBtn}
         >
