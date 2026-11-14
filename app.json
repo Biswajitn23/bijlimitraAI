@@ -34,6 +34,9 @@
         "projectId": "1ce5430d-9653-4682-b244-c4757f559aac"
       }
     },
-    "owner": "biswajitn23"
+    "owner": "biswajitn23",
+    "plugins": [
+      "expo-font"
+    ]
   }
 }
