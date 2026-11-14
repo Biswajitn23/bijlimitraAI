@@ -21,8 +21,7 @@
       },
       "permissions": [
         "CAMERA",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES",
         "NOTIFICATIONS"
       ]
     },
@@ -36,7 +35,14 @@
     },
     "owner": "biswajitn23",
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BijliMitra requires access to photos to upload electricity bills.",
+          "cameraPermission": "BijliMitra requires access to the camera to scan electricity meters and bills."
+        }
+      ]
     ]
   }
 }
