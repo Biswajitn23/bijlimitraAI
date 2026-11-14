@@ -4,6 +4,7 @@ import RootNavigator from './src/navigation/RootNavigator';
 import { LanguageProvider } from './src/context/LanguageContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { ThemeProvider } from './src/context/ThemeContext';
+import { ThemedAlertProvider } from './src/context/ThemedAlertContext';
 import ErrorBoundary from './src/components/ErrorBoundary';
 
 export default function App() {
@@ -11,11 +12,13 @@ export default function App() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <ThemeProvider>
-          <LanguageProvider>
-            <AuthProvider>
-              <RootNavigator />
-            </AuthProvider>
-          </LanguageProvider>
+          <ThemedAlertProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <RootNavigator />
+              </AuthProvider>
+            </LanguageProvider>
+          </ThemedAlertProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

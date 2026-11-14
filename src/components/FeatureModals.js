@@ -15,11 +15,13 @@ import notificationService from '../services/notificationService';
 import calculatorService, { TARIFF_CATEGORIES } from '../services/calculatorService';
 import connectionService from '../services/connectionService';
 import offlineService from '../services/offlineService';
+import { useTheme } from '../context/ThemeContext';
 
 // ==========================================
 // 1. NOTIFICATIONS & REMINDERS MODAL (FEATURE 12)
 // ==========================================
 export function NotificationsModal({ visible, onClose, onPayAction, initialFilter = 'all' }) {
+    const { colors: themeColors, isDark } = useTheme();
     const [filter, setFilter] = useState(initialFilter);
     const [notifications, setNotifications] = useState(notificationService.getNotifications(initialFilter));
 
@@ -51,7 +53,7 @@ export function NotificationsModal({ visible, onClose, onPayAction, initialFilte
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
             <View style={modalStyles.overlay}>
-                <View style={modalStyles.sheet}>
+                <View style={[modalStyles.sheet, { backgroundColor: isDark ? '#111827' : '#FFFFFF', borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#E2E8F0', borderTopWidth: isDark ? 1.5 : 0 }]}>
                     {/* Header */}
                     <View style={modalStyles.headerRow}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -59,7 +61,7 @@ export function NotificationsModal({ visible, onClose, onPayAction, initialFilte
                                 <Ionicons name="notifications" size={18} color={colors.primary} />
                             </View>
                             <View>
-                                <Text style={modalStyles.sheetTitle}>Notifications & Reminders</Text>
+                                <Text style={[modalStyles.sheetTitle, isDark && { color: '#F8FAFC' }]}>Notifications & Reminders</Text>
                                 <Text style={modalStyles.sheetSubtitle}>Due dates, high usage & outage radar</Text>
                             </View>
                         </View>
@@ -166,6 +168,7 @@ export function NotificationsModal({ visible, onClose, onPayAction, initialFilte
 // 2. ELECTRICITY COST CALCULATOR MODAL (FEATURE 13)
 // ==========================================
 export function CalculatorModal({ visible, onClose }) {
+    const { colors: themeColors, isDark } = useTheme();
     const [unitsStr, setUnitsStr] = useState('240');
     const [categoryId, setCategoryId] = useState('DOMESTIC');
     const [loadStr, setLoadStr] = useState('3.0');
@@ -189,7 +192,7 @@ export function CalculatorModal({ visible, onClose }) {
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
             <View style={modalStyles.overlay}>
-                <View style={[modalStyles.sheet, { maxHeight: '90%' }]}>
+                <View style={[modalStyles.sheet, { maxHeight: '90%', backgroundColor: isDark ? '#111827' : '#FFFFFF', borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#E2E8F0', borderTopWidth: isDark ? 1.5 : 0 }]}>
                     {/* Header */}
                     <View style={modalStyles.headerRow}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -197,7 +200,7 @@ export function CalculatorModal({ visible, onClose }) {
                                 <Ionicons name="calculator" size={18} color="#D97706" />
                             </View>
                             <View>
-                                <Text style={modalStyles.sheetTitle}>Electricity Cost Calculator</Text>
+                                <Text style={[modalStyles.sheetTitle, isDark && { color: '#F8FAFC' }]}>Electricity Cost Calculator</Text>
                                 <Text style={modalStyles.sheetSubtitle}>OERC Retail Tariff Simulator (2026-27)</Text>
                             </View>
                         </View>
@@ -354,6 +357,7 @@ export function CalculatorModal({ visible, onClose }) {
 // 3. MULTIPLE CONNECTIONS MODAL (FEATURE 14)
 // ==========================================
 export function ConnectionsModal({ visible, onClose, userId = 'usr_biswajit', onSelectConnection }) {
+    const { colors: themeColors, isDark } = useTheme();
     const [connections, setConnections] = useState(connectionService.getConnections(userId));
     const [activeConn, setActiveConn] = useState(connectionService.getActiveConnection(userId));
     const [isAddMode, setIsAddMode] = useState(false);
@@ -402,14 +406,14 @@ export function ConnectionsModal({ visible, onClose, userId = 'usr_biswajit', on
     return (
         <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
             <View style={modalStyles.overlay}>
-                <View style={modalStyles.sheet}>
+                <View style={[modalStyles.sheet, { backgroundColor: isDark ? '#111827' : '#FFFFFF', borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#E2E8F0', borderTopWidth: isDark ? 1.5 : 0 }]}>
                     <View style={modalStyles.headerRow}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <View style={[modalStyles.badgeIcon, { backgroundColor: '#EFF6FF' }]}>
                                 <Ionicons name="git-network-outline" size={18} color={colors.primary} />
                             </View>
                             <View>
-                                <Text style={modalStyles.sheetTitle}>Manage Multiple Connections</Text>
+                                <Text style={[modalStyles.sheetTitle, isDark && { color: '#F8FAFC' }]}>Manage Multiple Connections</Text>
                                 <Text style={modalStyles.sheetSubtitle}>Switch between your electricity meters</Text>
                             </View>
                         </View>

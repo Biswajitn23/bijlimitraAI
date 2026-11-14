@@ -34,6 +34,8 @@ async function runAllVerificationTests() {
         'src/navigation/MainTabNavigator.js',
         'src/context/AuthContext.js',
         'src/context/LanguageContext.js',
+        'src/context/ThemeContext.js',
+        'src/context/ThemedAlertContext.js',
         'src/screens/auth/LoginScreen.js',
         'src/screens/auth/RegisterScreen.js',
         'src/screens/auth/ForgotPasswordScreen.js',
