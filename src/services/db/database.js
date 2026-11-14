@@ -502,3 +502,4 @@ class BijliDatabase {
 // Singleton database instance
 export const database = new BijliDatabase();
 export default database;
+
