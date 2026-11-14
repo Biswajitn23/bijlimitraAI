@@ -1863,129 +1863,143 @@ const historyStyles = StyleSheet.create({
 export function InsightsScreen() {
     const { t } = useLanguage();
 
-    // Timeframe: 'daily' | 'weekly' | 'monthly'
-    const [timeframe, setTimeframe] = useState('monthly');
-    const [chartMetric, setChartMetric] = useState('units'); // 'units' | 'cost'
-    const [selectedItemKey, setSelectedItemKey] = useState('Oct');
-    const [comparePair, setComparePair] = useState('Sep_Oct'); // 'Aug_Sep' | 'Sep_Oct' | 'Jul_Aug'
+    // Main View Tab: "insights" | "recommendations"
+    const [viewTab, setViewTab] = useState("insights");
+
+    // Timeframe: "daily" | "weekly" | "monthly"
+    const [timeframe, setTimeframe] = useState("monthly");
+    const [chartMetric, setChartMetric] = useState("units"); // "units" | "cost"
+    const [selectedItemKey, setSelectedItemKey] = useState("Oct");
+    const [comparePair, setComparePair] = useState("Sep_Oct"); // "Aug_Sep" | "Sep_Oct" | "Jul_Aug"
     const [showComparisonDetails, setShowComparisonDetails] = useState(false);
+
+    // AI Recommendations States
+    const [appliedFixes, setAppliedFixes] = useState({});
+    const [selectedTargetKey, setSelectedTargetKey] = useState("champion"); // "moderate" | "champion" | "aggressive"
+    const [completedHabits, setCompletedHabits] = useState({
+        ac24: true,
+        geyser: true,
+        standby: false,
+        daylight: true,
+        fridge: false,
+    });
 
     // 1. Daily Data (7 Days of the current week)
     const dailyData = [
-        { key: 'Mon', label: 'Mon', units: 9.8, cost: 78, tone: 'normal' },
-        { key: 'Tue', label: 'Tue', units: 10.4, cost: 83, tone: 'normal' },
-        { key: 'Wed', label: 'Wed', units: 12.1, cost: 97, tone: 'high' },
-        { key: 'Thu', label: 'Thu', units: 10.8, cost: 86, tone: 'normal' },
-        { key: 'Fri', label: 'Fri', units: 11.5, cost: 92, tone: 'normal' },
-        { key: 'Sat', label: 'Sat', units: 13.4, cost: 107, tone: 'high' },
-        { key: 'Sun', label: 'Sun', units: 12.8, cost: 102, tone: 'high' },
+        { key: "Mon", label: "Mon", units: 9.8, cost: 78, tone: "normal" },
+        { key: "Tue", label: "Tue", units: 10.4, cost: 83, tone: "normal" },
+        { key: "Wed", label: "Wed", units: 12.1, cost: 97, tone: "high" },
+        { key: "Thu", label: "Thu", units: 10.8, cost: 86, tone: "normal" },
+        { key: "Fri", label: "Fri", units: 11.5, cost: 92, tone: "normal" },
+        { key: "Sat", label: "Sat", units: 13.4, cost: 107, tone: "high" },
+        { key: "Sun", label: "Sun", units: 12.8, cost: 102, tone: "high" },
     ];
 
     // 2. Weekly Data (4 Weeks of the billing month)
     const weeklyData = [
-        { key: 'W1', label: 'Week 1', units: 72, cost: 576, tone: 'normal' },
-        { key: 'W2', label: 'Week 2', units: 78, cost: 624, tone: 'normal' },
-        { key: 'W3', label: 'Week 3', units: 84, cost: 672, tone: 'high' },
-        { key: 'W4', label: 'Week 4', units: 78, cost: 608, tone: 'normal' },
+        { key: "W1", label: "Week 1", units: 72, cost: 576, tone: "normal" },
+        { key: "W2", label: "Week 2", units: 78, cost: 624, tone: "normal" },
+        { key: "W3", label: "Week 3", units: 84, cost: 672, tone: "high" },
+        { key: "W4", label: "Week 4", units: 78, cost: 608, tone: "normal" },
     ];
 
     // 3. Monthly Data (Past 6 months)
     const monthlyData = [
-        { key: 'Jun', label: 'Jun', units: 420, cost: 3420, tone: 'high' },
-        { key: 'Jul', label: 'Jul', units: 370, cost: 2980, tone: 'normal' },
-        { key: 'Aug', label: 'Aug', units: 392, cost: 3140, tone: 'high' },
-        { key: 'Sep', label: 'Sep', units: 338, cost: 2690, tone: 'normal' },
-        { key: 'Oct', label: 'Oct', units: 312, cost: 2480, tone: 'normal' },
-        { key: 'Nov', label: 'Nov', units: 240, cost: 1890, tone: 'projected' },
+        { key: "Jun", label: "Jun", units: 420, cost: 3420, tone: "high" },
+        { key: "Jul", label: "Jul", units: 370, cost: 2980, tone: "normal" },
+        { key: "Aug", label: "Aug", units: 392, cost: 3140, tone: "high" },
+        { key: "Sep", label: "Sep", units: 338, cost: 2690, tone: "normal" },
+        { key: "Oct", label: "Oct", units: 312, cost: 2480, tone: "normal" },
+        { key: "Nov", label: "Nov", units: 240, cost: 1890, tone: "projected" },
     ];
 
     // Active dataset based on timeframe
     const activeDataset =
-        timeframe === 'daily'
+        timeframe === "daily"
             ? dailyData
-            : timeframe === 'weekly'
+            : timeframe === "weekly"
                 ? weeklyData
                 : monthlyData;
 
     // Appliance-wise breakdown
     const appliances = [
         {
-            key: 'airConditioner',
-            name: t('airConditioner'),
-            share: '42%',
-            units: '131 kWh',
-            cost: '₹1,041.60',
-            width: '42%',
-            tag: 'High Load',
+            key: "airConditioner",
+            name: t("airConditioner"),
+            share: "42%",
+            units: "131 kWh",
+            cost: "₹1,041.60",
+            width: "42%",
+            tag: "High Load",
             color: colors.primary,
             bg: colors.primarySoft,
-            icon: 'snow-outline',
+            icon: "snow-outline",
         },
         {
-            key: 'refrigerator',
-            name: t('refrigerator'),
-            share: '22%',
-            units: '68 kWh',
-            cost: '₹545.60',
-            width: '22%',
-            tag: '5-Star Inverter',
+            key: "refrigerator",
+            name: t("refrigerator"),
+            share: "22%",
+            units: "68 kWh",
+            cost: "₹545.60",
+            width: "22%",
+            tag: "5-Star Inverter",
             color: colors.success,
             bg: colors.successSoft,
-            icon: 'cube-outline',
+            icon: "cube-outline",
         },
         {
-            key: 'geyserPump',
-            name: t('geyserPump'),
-            share: '14%',
-            units: '43 kWh',
-            cost: '₹347.20',
-            width: '14%',
-            tag: 'Morning Peak',
-            color: '#B45309',
-            bg: '#FEF3C7',
-            icon: 'water-outline',
+            key: "geyserPump",
+            name: t("geyserPump"),
+            share: "14%",
+            units: "43 kWh",
+            cost: "₹347.20",
+            width: "14%",
+            tag: "Morning Peak",
+            color: "#B45309",
+            bg: "#FEF3C7",
+            icon: "water-outline",
         },
         {
-            key: 'fansLighting',
-            name: t('fansLighting'),
-            share: '12%',
-            units: '37 kWh',
-            cost: '₹296.00',
-            width: '12%',
-            tag: 'LED Fixtures',
+            key: "fansLighting",
+            name: t("fansLighting"),
+            share: "12%",
+            units: "37 kWh",
+            cost: "₹296.00",
+            width: "12%",
+            tag: "LED Fixtures",
             color: colors.muted,
             bg: colors.surfaceAlt,
-            icon: 'sunny-outline',
+            icon: "sunny-outline",
         },
         {
-            key: 'otherAppliances',
-            name: t('otherAppliances'),
-            share: '10%',
-            units: '31 kWh',
-            cost: '₹249.60',
-            width: '10%',
-            tag: 'Standby Load',
+            key: "otherAppliances",
+            name: t("otherAppliances"),
+            share: "10%",
+            units: "31 kWh",
+            cost: "₹249.60",
+            width: "10%",
+            tag: "Standby Load",
             color: colors.muted,
             bg: colors.surfaceAlt,
-            icon: 'tv-outline',
+            icon: "tv-outline",
         },
     ];
 
     // Cross-Month Comparison Pairs
     const comparisonPresets = {
         Sep_Oct: {
-            title: 'Sep 2026 vs Oct 2026',
-            prevName: 'September 2026',
-            currName: 'October 2026',
+            title: "Sep 2026 vs Oct 2026",
+            prevName: "September 2026",
+            currName: "October 2026",
             prevAmount: 2690,
             currAmount: 2480,
             diffAmount: -210,
             prevUnits: 338,
             currUnits: 312,
             diffUnits: -26,
-            percentLower: '7.8%',
-            prevDaily: '11.3',
-            currDaily: '10.4',
+            percentLower: "7.8%",
+            prevDaily: "11.3",
+            currDaily: "10.4",
             prevEnergy: 2095.60,
             currEnergy: 1934.40,
             prevFixed: 140.00,
@@ -1994,18 +2008,18 @@ export function InsightsScreen() {
             currDuty: 405.60,
         },
         Aug_Sep: {
-            title: 'Aug 2026 vs Sep 2026',
-            prevName: 'August 2026',
-            currName: 'September 2026',
+            title: "Aug 2026 vs Sep 2026",
+            prevName: "August 2026",
+            currName: "September 2026",
             prevAmount: 3140,
             currAmount: 2690,
             diffAmount: -450,
             prevUnits: 392,
             currUnits: 338,
             diffUnits: -54,
-            percentLower: '14.3%',
-            prevDaily: '12.6',
-            currDaily: '11.3',
+            percentLower: "14.3%",
+            prevDaily: "12.6",
+            currDaily: "11.3",
             prevEnergy: 2465.20,
             currEnergy: 2095.60,
             prevFixed: 140.00,
@@ -2014,18 +2028,18 @@ export function InsightsScreen() {
             currDuty: 454.40,
         },
         Jul_Aug: {
-            title: 'Jul 2026 vs Aug 2026',
-            prevName: 'July 2026',
-            currName: 'August 2026',
+            title: "Jul 2026 vs Aug 2026",
+            prevName: "July 2026",
+            currName: "August 2026",
             prevAmount: 2980,
             currAmount: 3140,
             diffAmount: 160,
             prevUnits: 370,
             currUnits: 392,
             diffUnits: 22,
-            percentLower: '+5.4%',
-            prevDaily: '11.9',
-            currDaily: '12.6',
+            percentLower: "+5.4%",
+            prevDaily: "11.9",
+            currDaily: "12.6",
             prevEnergy: 2320.00,
             currEnergy: 2465.20,
             prevFixed: 140.00,
@@ -2042,519 +2056,1162 @@ export function InsightsScreen() {
     const activeChartItem =
         activeDataset.find((d) => d.key === selectedItemKey) || activeDataset[activeDataset.length - 1];
 
+    // Habit Score Calculation: Base 60 + 8 points per completed habit
+    const habitKeys = ["ac24", "geyser", "standby", "daylight", "fridge"];
+    const completedCount = habitKeys.filter((k) => completedHabits[k]).length;
+    const ecoScore = 60 + completedCount * 8; // Max 100
+
+    const toggleHabit = (key, habitName) => {
+        setCompletedHabits((prev) => {
+            const nextVal = !prev[key];
+            Alert.alert(
+                nextVal ? "Habit Done Today! 🎉" : "Habit Reset",
+                nextVal
+                    ? "Great job on " + habitName + "! +8 Eco Points added."
+                    : "Marked " + habitName + " as pending."
+            );
+            return { ...prev, [key]: nextVal };
+        });
+    };
+
+    const handleApplyFix = (anomalyKey, fixTitle, savings) => {
+        setAppliedFixes((prev) => ({ ...prev, [anomalyKey]: true }));
+        Alert.alert(
+            "Optimization Active ⚡",
+            fixTitle + " has been scheduled!\n\nProjected Monthly Savings: " + savings
+        );
+    };
+
+    // Saving Targets Data
+    const savingTargetOptions = {
+        moderate: {
+            key: "moderate",
+            title: t("moderateGoal"),
+            kwh: 280,
+            bill: 2180,
+            savings: "₹300/mo",
+            percent: "10%",
+            allowance: 9.4,
+            status: "On Track",
+            color: colors.success,
+        },
+        champion: {
+            key: "champion",
+            title: t("championGoal"),
+            kwh: 250,
+            bill: 1890,
+            savings: "₹590/mo",
+            percent: "20%",
+            allowance: 5.6,
+            status: "On Track",
+            color: colors.primary,
+        },
+        aggressive: {
+            key: "aggressive",
+            title: t("aggressiveGoal"),
+            kwh: 218,
+            bill: 1610,
+            savings: "₹870/mo",
+            percent: "30%",
+            allowance: 1.6,
+            status: "At Risk",
+            color: "#B45309",
+        },
+    };
+
+    const activeTarget = savingTargetOptions[selectedTargetKey] || savingTargetOptions.champion;
+    const consumedSoFar = 205; // kWh in 22 days of billing cycle
+    const progressPercent = Math.min(100, Math.round((consumedSoFar / activeTarget.kwh) * 100));
+
+    const handleCommitTarget = (target) => {
+        Alert.alert(
+            "Saving Goal Committed 🎯",
+            "Target: " + target.kwh + " kWh (~₹" + target.bill.toLocaleString("en-IN") + ")\nTarget Savings: " + target.savings + "\n\nMaintain usage under " + target.allowance + " units/day for the remaining 8 days!"
+        );
+    };
+
     return (
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top']}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
             <ScrollView style={s.screen} contentContainerStyle={s.container}>
                 <Header
-                    title={t('energyInsights')}
-                    subtitle={t('insightsSubtitle')}
-                    icon="analytics-outline"
+                    title={viewTab === "insights" ? t("energyInsights") : t("aiRecommendations")}
+                    subtitle={viewTab === "insights" ? t("insightsSubtitle") : t("aiRecommendationsSubtitle")}
+                    icon={viewTab === "insights" ? "analytics-outline" : "sparkles-outline"}
                 />
 
-                {/* 1. DAILY, WEEKLY AND MONTHLY USAGE TIMEFRAME SELECTOR */}
-                <View style={dashStyles.timeframeSelectorRow}>
+                {/* MAIN TOP SWITCHER: Insights vs Recommendations */}
+                <View style={dashStyles.mainViewSwitcher}>
                     <TouchableOpacity
-                        onPress={() => {
-                            setTimeframe('daily');
-                            setSelectedItemKey('Sat');
-                        }}
+                        onPress={() => setViewTab("insights")}
                         style={[
-                            dashStyles.timeframeTab,
-                            timeframe === 'daily' && dashStyles.timeframeTabActive,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                dashStyles.timeframeTabText,
-                                timeframe === 'daily' && dashStyles.timeframeTabTextActive,
-                            ]}
-                        >
-                            {t('dailyUsage')} (7d)
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        onPress={() => {
-                            setTimeframe('weekly');
-                            setSelectedItemKey('W3');
-                        }}
-                        style={[
-                            dashStyles.timeframeTab,
-                            timeframe === 'weekly' && dashStyles.timeframeTabActive,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                dashStyles.timeframeTabText,
-                                timeframe === 'weekly' && dashStyles.timeframeTabTextActive,
-                            ]}
-                        >
-                            {t('weeklyUsage')} (4w)
-                        </Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        onPress={() => {
-                            setTimeframe('monthly');
-                            setSelectedItemKey('Oct');
-                        }}
-                        style={[
-                            dashStyles.timeframeTab,
-                            timeframe === 'monthly' && dashStyles.timeframeTabActive,
-                        ]}
-                    >
-                        <Text
-                            style={[
-                                dashStyles.timeframeTabText,
-                                timeframe === 'monthly' && dashStyles.timeframeTabTextActive,
-                            ]}
-                        >
-                            {t('monthlyUsageTab')} (6m)
-                        </Text>
-                    </TouchableOpacity>
-                </View>
-
-                {/* 2. CONSUMPTION CHARTS CARD */}
-                <Card>
-                    <View style={s.rowBetween}>
-                        <View>
-                            <Text style={s.cardTitle}>
-                                {timeframe === 'daily'
-                                    ? 'Daily Consumption (This Week)'
-                                    : timeframe === 'weekly'
-                                        ? 'Weekly Consumption (This Month)'
-                                        : t('monthlyConsumption')}
-                            </Text>
-                            <Text style={s.muted}>
-                                {timeframe === 'daily'
-                                    ? 'Avg: 11.5 kWh/day · Peak on Saturday'
-                                    : timeframe === 'weekly'
-                                        ? 'Avg: 78 kWh/week'
-                                        : 'Avg: 345 kWh/month · Nov projected'}
-                            </Text>
-                        </View>
-
-                        {/* Units vs Cost Toggle */}
-                        <View style={dashStyles.togglePill}>
-                            <Pressable
-                                onPress={() => setChartMetric('units')}
-                                style={[
-                                    dashStyles.toggleBtn,
-                                    chartMetric === 'units' && dashStyles.toggleBtnActive,
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        dashStyles.toggleText,
-                                        chartMetric === 'units' && dashStyles.toggleTextActive,
-                                    ]}
-                                >
-                                    Units
-                                </Text>
-                            </Pressable>
-                            <Pressable
-                                onPress={() => setChartMetric('cost')}
-                                style={[
-                                    dashStyles.toggleBtn,
-                                    chartMetric === 'cost' && dashStyles.toggleBtnActive,
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        dashStyles.toggleText,
-                                        chartMetric === 'cost' && dashStyles.toggleTextActive,
-                                    ]}
-                                >
-                                    Cost
-                                </Text>
-                            </Pressable>
-                        </View>
-                    </View>
-
-                    {/* Threshold Guideline */}
-                    <View style={dashStyles.thresholdGuide}>
-                        <View style={dashStyles.thresholdDash} />
-                        <Text style={dashStyles.thresholdGuideText}>
-                            {timeframe === 'daily'
-                                ? 'Daily Target Limit (12.0 kWh)'
-                                : timeframe === 'weekly'
-                                    ? 'Weekly Target (80.0 kWh)'
-                                    : `${t('tariffThresholdInfo')} (300 kWh)`}
-                        </Text>
-                    </View>
-
-                    {/* Interactive Bar Chart */}
-                    <View style={s.chart}>
-                        {activeDataset.map((item) => {
-                            const val = chartMetric === 'units' ? item.units : item.cost;
-                            const isSelected = selectedItemKey === item.key;
-                            const isProjected = item.tone === 'projected';
-
-                            // Height normalization
-                            let barHeight = 40;
-                            if (timeframe === 'daily') {
-                                barHeight = chartMetric === 'units' ? val * 9.5 : val * 1.1;
-                            } else if (timeframe === 'weekly') {
-                                barHeight = chartMetric === 'units' ? val * 1.5 : val * 0.18;
-                            } else {
-                                barHeight = chartMetric === 'units' ? val / 3.0 : val / 25;
-                            }
-
-                            return (
-                                <Pressable
-                                    key={item.key}
-                                    style={s.barCol}
-                                    onPress={() => setSelectedItemKey(item.key)}
-                                >
-                                    <Text
-                                        style={[
-                                            s.barValue,
-                                            isSelected && {
-                                                fontWeight: '900',
-                                                color: colors.primary,
-                                            },
-                                        ]}
-                                    >
-                                        {chartMetric === 'units' ? val : `₹${val}`}
-                                    </Text>
-
-                                    <View
-                                        style={[
-                                            s.bar,
-                                            {
-                                                height: Math.min(145, Math.max(22, barHeight)),
-                                                backgroundColor: isProjected
-                                                    ? colors.primarySoft
-                                                    : isSelected
-                                                        ? colors.primary
-                                                        : item.tone === 'high'
-                                                            ? '#FB7185'
-                                                            : colors.secondary,
-                                                borderWidth: isProjected || isSelected ? 1.5 : 0,
-                                                borderColor: colors.primary,
-                                            },
-                                        ]}
-                                    />
-
-                                    <Text
-                                        style={[
-                                            s.barLabel,
-                                            isSelected && {
-                                                fontWeight: '900',
-                                                color: colors.primary,
-                                            },
-                                        ]}
-                                    >
-                                        {item.label}
-                                    </Text>
-                                </Pressable>
-                            );
-                        })}
-                    </View>
-
-                    {/* Selected Interval Callout */}
-                    <View style={dashStyles.activeMonthCallout}>
-                        <View style={s.rowBetween}>
-                            <Text style={dashStyles.activeMonthTitle}>
-                                {activeChartItem.label}: <Text style={{ fontWeight: '800' }}>{activeChartItem.units} kWh</Text> (₹{activeChartItem.cost})
-                            </Text>
-                            <Tag
-                                color={activeChartItem.tone === 'high' ? colors.primary : colors.success}
-                                bg={activeChartItem.tone === 'high' ? colors.primarySoft : colors.successSoft}
-                            >
-                                {activeChartItem.tone === 'high'
-                                    ? 'Peak Usage'
-                                    : activeChartItem.tone === 'projected'
-                                        ? 'Projected'
-                                        : 'Optimal'}
-                            </Tag>
-                        </View>
-                        <Text style={[s.muted, { marginTop: 4 }]}>
-                            {timeframe === 'daily'
-                                ? activeChartItem.key === 'Sat'
-                                    ? 'High weekend cooling load between 1 PM – 4 PM.'
-                                    : 'Within expected daily domestic consumption slab.'
-                                : timeframe === 'weekly'
-                                    ? 'Week-over-week consistency remains steady.'
-                                    : 'Monthly billing usage based on TPCODL tariff slab.'}
-                        </Text>
-                    </View>
-                </Card>
-
-                {/* 3. APPLIANCE-WISE BREAKDOWN */}
-                <Card>
-                    <View style={s.rowBetween}>
-                        <Text style={s.cardTitle}>{t('applianceWiseBreakdown')}</Text>
-                        <Tag color={colors.primary} bg={colors.primarySoft}>
-                            5 Monitored
-                        </Tag>
-                    </View>
-                    <Text style={s.muted}>
-                        Estimated power share calculated from AI load analysis
-                    </Text>
-
-                    {appliances.map((item) => (
-                        <View key={item.key} style={dashStyles.applianceCard}>
-                            <View style={dashStyles.applianceHeader}>
-                                <View style={dashStyles.applianceTitleRow}>
-                                    <View style={dashStyles.applianceIconWrap}>
-                                        <Ionicons name={item.icon} size={16} color={colors.primary} />
-                                    </View>
-                                    <View>
-                                        <Text style={s.bodyStrong}>{item.name}</Text>
-                                        <Text style={s.muted}>{item.units} · {item.cost}/mo</Text>
-                                    </View>
-                                </View>
-
-                                <View style={{ alignItems: 'flex-end' }}>
-                                    <Text style={dashStyles.appliancePercent}>{item.share}</Text>
-                                    <Tag color={item.color} bg={item.bg}>
-                                        {item.tag}
-                                    </Tag>
-                                </View>
-                            </View>
-
-                            <View style={dashStyles.applianceProgressBg}>
-                                <View
-                                    style={[
-                                        dashStyles.applianceProgressFill,
-                                        { width: item.width, backgroundColor: item.color },
-                                    ]}
-                                />
-                            </View>
-                        </View>
-                    ))}
-                </Card>
-
-                {/* 4. COMPARE USAGE ACROSS MONTHS */}
-                <Card>
-                    <View style={s.rowBetween}>
-                        <Text style={s.cardTitle}>{t('compareAcrossMonths')}</Text>
-                        <Tag
-                            color={isCompPositive ? colors.success : colors.primary}
-                            bg={isCompPositive ? colors.successSoft : colors.primarySoft}
-                        >
-                            {comp.percentLower} {isCompPositive ? t('lower') : 'Higher'}
-                        </Tag>
-                    </View>
-                    <Text style={s.muted}>Compare power consumption between billing cycles</Text>
-
-                    {/* Comparison Period Selector Chips */}
-                    <View style={dashStyles.compareChipsRow}>
-                        {[
-                            { key: 'Sep_Oct', label: 'Sep vs Oct' },
-                            { key: 'Aug_Sep', label: 'Aug vs Sep' },
-                            { key: 'Jul_Aug', label: 'Jul vs Aug' },
-                        ].map((p) => (
-                            <Pressable
-                                key={p.key}
-                                onPress={() => setComparePair(p.key)}
-                                style={[
-                                    dashStyles.compareChip,
-                                    comparePair === p.key && dashStyles.compareChipActive,
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        dashStyles.compareChipText,
-                                        comparePair === p.key && { color: '#fff', fontWeight: '800' },
-                                    ]}
-                                >
-                                    {p.label}
-                                </Text>
-                            </Pressable>
-                        ))}
-                    </View>
-
-                    {/* Side-by-Side Comparison Box */}
-                    <View style={dashStyles.comparisonCols}>
-                        <View style={dashStyles.comparisonCol}>
-                            <Text style={dashStyles.comparisonColTitle}>{comp.prevName}</Text>
-                            <Text style={dashStyles.comparisonBigAmount}>₹{comp.prevAmount}.00</Text>
-                            <Text style={dashStyles.comparisonUnits}>{comp.prevUnits} kWh consumed</Text>
-                            <Text style={dashStyles.comparisonDaily}>{comp.prevDaily} units/day</Text>
-                        </View>
-
-                        <View style={dashStyles.vsDivider}>
-                            <Text style={dashStyles.vsText}>VS</Text>
-                        </View>
-
-                        <View style={[dashStyles.comparisonCol, dashStyles.comparisonColActive]}>
-                            <Text style={[dashStyles.comparisonColTitle, { color: colors.primary }]}>
-                                {comp.currName}
-                            </Text>
-                            <Text style={[dashStyles.comparisonBigAmount, { color: colors.primary }]}>
-                                ₹{comp.currAmount}.00
-                            </Text>
-                            <Text style={dashStyles.comparisonUnits}>{comp.currUnits} kWh consumed</Text>
-                            <Text style={dashStyles.comparisonDaily}>{comp.currDaily} units/day</Text>
-                        </View>
-                    </View>
-
-                    {/* Net Savings Callout Banner */}
-                    <View
-                        style={[
-                            dashStyles.diffBanner,
-                            !isCompPositive && { backgroundColor: '#FEE2E2' },
+                            dashStyles.mainViewTab,
+                            viewTab === "insights" && dashStyles.mainViewTabActive,
                         ]}
                     >
                         <Ionicons
-                            name={isCompPositive ? 'trending-down' : 'trending-up'}
-                            size={18}
-                            color={isCompPositive ? colors.success : colors.primary}
+                            name="stats-chart"
+                            size={15}
+                            color={viewTab === "insights" ? "#fff" : colors.text}
                         />
                         <Text
                             style={[
-                                dashStyles.diffBannerText,
-                                !isCompPositive && { color: colors.primary },
+                                dashStyles.mainViewTabText,
+                                viewTab === "insights" && dashStyles.mainViewTabTextActive,
                             ]}
                         >
-                            {isCompPositive ? (
-                                <>
-                                    {t('savingsAchieved')}: <Text style={{ fontWeight: '800' }}>₹{Math.abs(comp.diffAmount)}.00</Text> and <Text style={{ fontWeight: '800' }}>{Math.abs(comp.diffUnits)} kWh</Text> saved!
-                                </>
-                            ) : (
-                                <>
-                                    Usage increased by <Text style={{ fontWeight: '800' }}>+{Math.abs(comp.diffUnits)} kWh</Text> (+₹{Math.abs(comp.diffAmount)}.00) due to higher summer cooling.
-                                </>
-                            )}
+                            {t("energyInsights")}
                         </Text>
-                    </View>
+                    </TouchableOpacity>
 
-                    <Action
-                        title={showComparisonDetails ? 'Hide Detailed Breakdown' : t('viewComparisonDetails')}
-                        icon={showComparisonDetails ? 'chevron-up' : 'chevron-down'}
-                        onPress={() => setShowComparisonDetails(!showComparisonDetails)}
-                    />
-
-                    {showComparisonDetails && (
-                        <View style={dashStyles.detailedComparison}>
-                            <View style={dashStyles.compRow}>
-                                <Text style={dashStyles.compRowLabel}>Energy Charges</Text>
-                                <Text style={dashStyles.compRowPrev}>₹{comp.prevEnergy.toFixed(2)}</Text>
-                                <Text style={dashStyles.compRowCurr}>₹{comp.currEnergy.toFixed(2)}</Text>
-                                <Text style={dashStyles.compRowDiff}>
-                                    {comp.currEnergy - comp.prevEnergy <= 0 ? '-' : '+'}₹{Math.abs(comp.currEnergy - comp.prevEnergy).toFixed(2)}
-                                </Text>
-                            </View>
-                            <View style={dashStyles.compRow}>
-                                <Text style={dashStyles.compRowLabel}>Units (kWh)</Text>
-                                <Text style={dashStyles.compRowPrev}>{comp.prevUnits} kWh</Text>
-                                <Text style={dashStyles.compRowCurr}>{comp.currUnits} kWh</Text>
-                                <Text style={dashStyles.compRowDiff}>
-                                    {comp.diffUnits <= 0 ? '' : '+'}{comp.diffUnits} kWh
-                                </Text>
-                            </View>
-                            <View style={dashStyles.compRow}>
-                                <Text style={dashStyles.compRowLabel}>Daily Avg Cost</Text>
-                                <Text style={dashStyles.compRowPrev}>₹{(comp.prevAmount / 30).toFixed(1)}</Text>
-                                <Text style={dashStyles.compRowCurr}>₹{(comp.currAmount / 30).toFixed(1)}</Text>
-                                <Text style={dashStyles.compRowDiff}>
-                                    {(comp.currAmount - comp.prevAmount) / 30 <= 0 ? '-' : '+'}₹{Math.abs((comp.currAmount - comp.prevAmount) / 30).toFixed(1)}
-                                </Text>
-                            </View>
-                            <View style={dashStyles.compRow}>
-                                <Text style={dashStyles.compRowLabel}>Fixed Charges</Text>
-                                <Text style={dashStyles.compRowPrev}>₹{comp.prevFixed.toFixed(2)}</Text>
-                                <Text style={dashStyles.compRowCurr}>₹{comp.currFixed.toFixed(2)}</Text>
-                                <Text style={dashStyles.compRowDiff}>₹0.00</Text>
-                            </View>
+                    <TouchableOpacity
+                        onPress={() => setViewTab("recommendations")}
+                        style={[
+                            dashStyles.mainViewTab,
+                            viewTab === "recommendations" && dashStyles.mainViewTabActive,
+                        ]}
+                    >
+                        <Ionicons
+                            name="sparkles"
+                            size={15}
+                            color={viewTab === "recommendations" ? "#fff" : colors.text}
+                        />
+                        <Text
+                            style={[
+                                dashStyles.mainViewTabText,
+                                viewTab === "recommendations" && dashStyles.mainViewTabTextActive,
+                            ]}
+                        >
+                            {t("aiRecommendations")}
+                        </Text>
+                        <View style={dashStyles.recommendationBadge}>
+                            <Text style={dashStyles.recommendationBadgeText}>3</Text>
                         </View>
-                    )}
-                </Card>
+                    </TouchableOpacity>
+                </View>
 
-                {/* 5. ELECTRICITY-SAVING SUGGESTIONS */}
-                <Card style={{ backgroundColor: '#FFFBF9', borderColor: '#FBD0CC' }}>
-                    <View style={s.rowBetween}>
-                        <Text style={s.cardTitle}>✦ {t('energySavingSuggestions')}</Text>
-                        <Tag color={colors.primary} bg={colors.primarySoft}>
-                            AI Smart Tips
-                        </Tag>
-                    </View>
-                    <Text style={s.muted}>
-                        Personalized ways to lower consumption and stay in lower tariff slabs
-                    </Text>
-
-                    {/* Tip 1: AC Optimization */}
-                    <View style={dashStyles.suggestionCard}>
-                        <View style={dashStyles.suggestionHeader}>
-                            <View style={dashStyles.suggestionIconBox}>
-                                <Ionicons name="snow" size={17} color={colors.primary} />
+                {/* ==================== TAB 1: ENERGY INSIGHTS ==================== */}
+                {viewTab === "insights" && (
+                    <>
+                        {/* Quick AI Notification Pill */}
+                        <Pressable
+                            style={dashStyles.recommendationBannerQuick}
+                            onPress={() => setViewTab("recommendations")}
+                        >
+                            <View style={dashStyles.recommendationBannerIcon}>
+                                <Ionicons name="sparkles" size={17} color="#fff" />
                             </View>
                             <View style={{ flex: 1 }}>
-                                <Text style={s.bodyStrong}>{t('optimizeAC')}</Text>
-                                <Text style={dashStyles.suggestionSaving}>Save up to ₹420/month</Text>
-                            </View>
-                        </View>
-                        <Text style={dashStyles.suggestionBody}>{t('acAdvice')}</Text>
-                    </View>
-
-                    {/* Tip 2: Geyser Timer */}
-                    <View style={dashStyles.suggestionCard}>
-                        <View style={dashStyles.suggestionHeader}>
-                            <View style={dashStyles.suggestionIconBox}>
-                                <Ionicons name="water" size={17} color="#0D9488" />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={s.bodyStrong}>Geyser Timer Control</Text>
-                                <Text style={[dashStyles.suggestionSaving, { color: '#0D9488' }]}>
-                                    Save up to ₹180/month
+                                <Text style={dashStyles.recommendationBannerTitle}>
+                                    3 AI Recommendations & Anomalies Detected
+                                </Text>
+                                <Text style={dashStyles.recommendationBannerSub}>
+                                    Potential monthly savings: ₹720 – ₹2,520 · Tap to explore
                                 </Text>
                             </View>
-                        </View>
-                        <Text style={dashStyles.suggestionBody}>{t('geyserAdvice')}</Text>
-                    </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+                        </Pressable>
 
-                    {/* Tip 3: Phantom / Standby Load */}
-                    <View style={dashStyles.suggestionCard}>
-                        <View style={dashStyles.suggestionIconBox}>
-                            <Ionicons name="power" size={17} color="#4F46E5" />
+                        {/* 1. DAILY, WEEKLY AND MONTHLY USAGE TIMEFRAME SELECTOR */}
+                        <View style={dashStyles.timeframeSelectorRow}>
+                            <TouchableOpacity
+                                onPress={() => {
+                                    setTimeframe("daily");
+                                    setSelectedItemKey("Sat");
+                                }}
+                                style={[
+                                    dashStyles.timeframeTab,
+                                    timeframe === "daily" && dashStyles.timeframeTabActive,
+                                ]}
+                            >
+                                <Text
+                                    style={[
+                                        dashStyles.timeframeTabText,
+                                        timeframe === "daily" && dashStyles.timeframeTabTextActive,
+                                    ]}
+                                >
+                                    {t("dailyUsage")} (7d)
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => {
+                                    setTimeframe("weekly");
+                                    setSelectedItemKey("W3");
+                                }}
+                                style={[
+                                    dashStyles.timeframeTab,
+                                    timeframe === "weekly" && dashStyles.timeframeTabActive,
+                                ]}
+                            >
+                                <Text
+                                    style={[
+                                        dashStyles.timeframeTabText,
+                                        timeframe === "weekly" && dashStyles.timeframeTabTextActive,
+                                    ]}
+                                >
+                                    {t("weeklyUsage")} (4w)
+                                </Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                                onPress={() => {
+                                    setTimeframe("monthly");
+                                    setSelectedItemKey("Oct");
+                                }}
+                                style={[
+                                    dashStyles.timeframeTab,
+                                    timeframe === "monthly" && dashStyles.timeframeTabActive,
+                                ]}
+                            >
+                                <Text
+                                    style={[
+                                        dashStyles.timeframeTabText,
+                                        timeframe === "monthly" && dashStyles.timeframeTabTextActive,
+                                    ]}
+                                >
+                                    {t("monthlyUsage")} (6m)
+                                </Text>
+                            </TouchableOpacity>
                         </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={s.bodyStrong}>Cut Standby Power Draw</Text>
-                            <Text style={[dashStyles.suggestionSaving, { color: '#4F46E5' }]}>
-                                Save up to ₹95/month
+
+                        {/* 2. CONSUMPTION CHARTS CARD */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={s.cardTitle}>
+                                        {timeframe === "daily"
+                                            ? t("dailyUsage")
+                                            : timeframe === "weekly"
+                                                ? t("weeklyUsage")
+                                                : t("monthlyConsumptionTrends")}
+                                    </Text>
+                                    <Text style={s.muted}>
+                                        {timeframe === "daily"
+                                            ? "Last 7 days consumption curve"
+                                            : timeframe === "weekly"
+                                                ? "Weekly load patterns for October 2026"
+                                                : "6-month billing history (TPCODL)"}
+                                    </Text>
+                                </View>
+
+                                {/* Metric Toggle: Units (kWh) vs Cost (₹) */}
+                                <View style={dashStyles.togglePill}>
+                                    <Pressable
+                                        onPress={() => setChartMetric("units")}
+                                        style={[
+                                            dashStyles.toggleBtn,
+                                            chartMetric === "units" && dashStyles.toggleBtnActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            style={[
+                                                dashStyles.toggleText,
+                                                chartMetric === "units" && dashStyles.toggleTextActive,
+                                            ]}
+                                        >
+                                            kWh
+                                        </Text>
+                                    </Pressable>
+                                    <Pressable
+                                        onPress={() => setChartMetric("cost")}
+                                        style={[
+                                            dashStyles.toggleBtn,
+                                            chartMetric === "cost" && dashStyles.toggleBtnActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            style={[
+                                                dashStyles.toggleText,
+                                                chartMetric === "cost" && dashStyles.toggleTextActive,
+                                            ]}
+                                        >
+                                            ₹
+                                        </Text>
+                                    </Pressable>
+                                </View>
+                            </View>
+
+                            {/* Slab 2 Baseline Threshold Guide */}
+                            <View style={dashStyles.thresholdGuide}>
+                                <View style={dashStyles.thresholdDash} />
+                                <Text style={dashStyles.thresholdGuideText}>
+                                    {timeframe === "daily"
+                                        ? "Daily Optimal: 10.0 units/day"
+                                        : timeframe === "weekly"
+                                            ? "Weekly Baseline: 75 kWh/week"
+                                            : "Slab 2 Ceiling: 300 units/mo"}
+                                </Text>
+                            </View>
+
+                            {/* Dynamic Bar Chart */}
+                            <View style={s.chart}>
+                                {activeDataset.map((item) => {
+                                    const isSelected = item.key === selectedItemKey;
+                                    const isProjected = item.tone === "projected";
+                                    const val = chartMetric === "units" ? item.units : item.cost;
+
+                                    let barHeight = 40;
+                                    if (timeframe === "daily") {
+                                        barHeight = chartMetric === "units" ? item.units * 9 : (item.cost / 110) * 120;
+                                    } else if (timeframe === "weekly") {
+                                        barHeight = chartMetric === "units" ? (item.units / 90) * 130 : (item.cost / 700) * 130;
+                                    } else {
+                                        barHeight = chartMetric === "units" ? (item.units / 450) * 140 : (item.cost / 3600) * 140;
+                                    }
+
+                                    return (
+                                        <Pressable
+                                            key={item.key}
+                                            style={s.barCol}
+                                            onPress={() => setSelectedItemKey(item.key)}
+                                        >
+                                            <Text
+                                                style={[
+                                                    s.barValue,
+                                                    isSelected && {
+                                                        fontWeight: "900",
+                                                        color: colors.primary,
+                                                    },
+                                                ]}
+                                            >
+                                                {chartMetric === "units" ? val : "₹" + val}
+                                            </Text>
+
+                                            <View
+                                                style={[
+                                                    s.bar,
+                                                    {
+                                                        height: Math.min(145, Math.max(22, barHeight)),
+                                                        backgroundColor: isProjected
+                                                            ? colors.primarySoft
+                                                            : isSelected
+                                                                ? colors.primary
+                                                                : item.tone === "high"
+                                                                    ? "#FB7185"
+                                                                    : colors.secondary,
+                                                        borderWidth: isProjected || isSelected ? 1.5 : 0,
+                                                        borderColor: colors.primary,
+                                                    },
+                                                ]}
+                                            />
+
+                                            <Text
+                                                style={[
+                                                    s.barLabel,
+                                                    isSelected && {
+                                                        fontWeight: "900",
+                                                        color: colors.primary,
+                                                    },
+                                                ]}
+                                            >
+                                                {item.label}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            {/* Selected Interval Callout */}
+                            <View style={dashStyles.activeMonthCallout}>
+                                <View style={s.rowBetween}>
+                                    <Text style={dashStyles.activeMonthTitle}>
+                                        {activeChartItem.label}: <Text style={{ fontWeight: "800" }}>{activeChartItem.units} kWh</Text> (₹{activeChartItem.cost})
+                                    </Text>
+                                    <Tag
+                                        color={activeChartItem.tone === "high" ? colors.primary : colors.success}
+                                        bg={activeChartItem.tone === "high" ? colors.primarySoft : colors.successSoft}
+                                    >
+                                        {activeChartItem.tone === "high"
+                                            ? "Peak Usage"
+                                            : activeChartItem.tone === "projected"
+                                                ? "Projected"
+                                                : "Optimal"}
+                                    </Tag>
+                                </View>
+                                <Text style={[s.muted, { marginTop: 4 }]}>
+                                    {timeframe === "daily"
+                                        ? activeChartItem.key === "Sat"
+                                            ? "High weekend cooling load between 1 PM – 4 PM."
+                                            : "Within expected daily domestic consumption slab."
+                                        : timeframe === "weekly"
+                                            ? "Week-over-week consistency remains steady."
+                                            : "Monthly billing usage based on TPCODL tariff slab."}
+                                </Text>
+                            </View>
+                        </Card>
+
+                        {/* 3. APPLIANCE-WISE BREAKDOWN */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>{t("applianceWiseBreakdown")}</Text>
+                                <Tag color={colors.primary} bg={colors.primarySoft}>
+                                    5 Monitored
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                Estimated power share calculated from AI load analysis
                             </Text>
-                        </View>
-                    </View>
-                    <Text style={dashStyles.suggestionBody}>{t('standbyAdvice')}</Text>
 
-                    {/* Tip 4: Rooftop Solar */}
-                    <View style={dashStyles.suggestionCard}>
-                        <View style={dashStyles.suggestionHeader}>
-                            <View style={dashStyles.suggestionIconBox}>
-                                <Ionicons name="sunny" size={17} color="#D97706" />
+                            {appliances.map((item) => (
+                                <View key={item.key} style={dashStyles.applianceCard}>
+                                    <View style={dashStyles.applianceHeader}>
+                                        <View style={dashStyles.applianceTitleRow}>
+                                            <View style={dashStyles.applianceIconWrap}>
+                                                <Ionicons name={item.icon} size={18} color={item.color} />
+                                            </View>
+                                            <View>
+                                                <Text style={s.bodyStrong}>{item.name}</Text>
+                                                <Text style={s.muted}>
+                                                    {item.units} · {item.cost}
+                                                </Text>
+                                            </View>
+                                        </View>
+
+                                        <View style={{ alignItems: "flex-end" }}>
+                                            <Text style={dashStyles.appliancePercent}>{item.share}</Text>
+                                            <Tag color={item.color} bg={item.bg}>
+                                                {item.tag}
+                                            </Tag>
+                                        </View>
+                                    </View>
+
+                                    <View style={dashStyles.applianceProgressBg}>
+                                        <View
+                                            style={[
+                                                dashStyles.applianceProgressFill,
+                                                { width: item.width, backgroundColor: item.color },
+                                            ]}
+                                        />
+                                    </View>
+                                </View>
+                            ))}
+                        </Card>
+
+                        {/* 4. COMPARE USAGE ACROSS MONTHS */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>{t("compareMonths")}</Text>
+                                <Tag color={colors.success} bg={colors.successSoft}>
+                                    {comp.percentLower} Lower
+                                </Tag>
                             </View>
-                            <View style={{ flex: 1 }}>
-                                <Text style={s.bodyStrong}>PM Surya Ghar Rooftop Solar</Text>
-                                <Text style={[dashStyles.suggestionSaving, { color: '#D97706' }]}>
-                                    Save up to ₹1,800/month (75%)
+                            <Text style={s.muted}>
+                                Select month pairs to analyze bill difference & consumption shifts
+                            </Text>
+
+                            {/* Comparison Pairs Selector Chips */}
+                            <View style={dashStyles.compareChipsRow}>
+                                {[
+                                    { key: "Sep_Oct", label: "Sep vs Oct" },
+                                    { key: "Aug_Sep", label: "Aug vs Sep" },
+                                    { key: "Jul_Aug", label: "Jul vs Aug" },
+                                ].map((p) => (
+                                    <Pressable
+                                        key={p.key}
+                                        onPress={() => setComparePair(p.key)}
+                                        style={[
+                                            dashStyles.compareChip,
+                                            comparePair === p.key && dashStyles.compareChipActive,
+                                        ]}
+                                    >
+                                        <Text
+                                            style={[
+                                                dashStyles.compareChipText,
+                                                comparePair === p.key && { color: "#fff", fontWeight: "800" },
+                                            ]}
+                                        >
+                                            {p.label}
+                                        </Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+
+                            {/* Side-by-Side Comparison Box */}
+                            <View style={dashStyles.comparisonCols}>
+                                <View style={dashStyles.comparisonCol}>
+                                    <Text style={dashStyles.comparisonColTitle}>{comp.prevName}</Text>
+                                    <Text style={dashStyles.comparisonBigAmount}>₹{comp.prevAmount}.00</Text>
+                                    <Text style={dashStyles.comparisonUnits}>{comp.prevUnits} kWh consumed</Text>
+                                    <Text style={dashStyles.comparisonDaily}>{comp.prevDaily} units/day</Text>
+                                </View>
+
+                                <View style={dashStyles.vsDivider}>
+                                    <Text style={dashStyles.vsText}>VS</Text>
+                                </View>
+
+                                <View style={[dashStyles.comparisonCol, dashStyles.comparisonColActive]}>
+                                    <Text style={[dashStyles.comparisonColTitle, { color: colors.primary }]}>
+                                        {comp.currName}
+                                    </Text>
+                                    <Text style={[dashStyles.comparisonBigAmount, { color: colors.primary }]}>
+                                        ₹{comp.currAmount}.00
+                                    </Text>
+                                    <Text style={dashStyles.comparisonUnits}>{comp.currUnits} kWh consumed</Text>
+                                    <Text style={dashStyles.comparisonDaily}>{comp.currDaily} units/day</Text>
+                                </View>
+                            </View>
+
+                            {/* Net Savings Callout Banner */}
+                            <View
+                                style={[
+                                    dashStyles.diffBanner,
+                                    !isCompPositive && { backgroundColor: "#FEE2E2" },
+                                ]}
+                            >
+                                <Ionicons
+                                    name={isCompPositive ? "trending-down" : "trending-up"}
+                                    size={18}
+                                    color={isCompPositive ? colors.success : colors.primary}
+                                />
+                                <Text
+                                    style={[
+                                        dashStyles.diffBannerText,
+                                        !isCompPositive && { color: colors.primary },
+                                    ]}
+                                >
+                                    {isCompPositive ? (
+                                        <>
+                                            {t("savingsAchieved")}: <Text style={{ fontWeight: "800" }}>₹{Math.abs(comp.diffAmount)}.00</Text> and <Text style={{ fontWeight: "800" }}>{Math.abs(comp.diffUnits)} kWh</Text> saved!
+                                        </>
+                                    ) : (
+                                        <>
+                                            Usage increased by <Text style={{ fontWeight: "800" }}>+{Math.abs(comp.diffUnits)} kWh</Text> (+₹{Math.abs(comp.diffAmount)}.00) due to higher summer cooling.
+                                        </>
+                                    )}
                                 </Text>
                             </View>
-                        </View>
-                        <Text style={dashStyles.suggestionBody}>{t('solarAdvice')}</Text>
-                    </View>
 
-                    {/* Total Savings Opportunity Highlight Banner */}
-                    <View style={dashStyles.totalOpportunityBanner}>
-                        <View style={{ flex: 1 }}>
-                            <Text style={dashStyles.opportunityTitle}>{t('totalSavingsOpportunity')}</Text>
-                            <Text style={dashStyles.opportunitySubtitle}>
-                                Implementing these tips can drop your bill into Slab 2!
+                            <Action
+                                title={showComparisonDetails ? "Hide Detailed Breakdown" : t("viewComparisonDetails")}
+                                icon={showComparisonDetails ? "chevron-up" : "chevron-down"}
+                                onPress={() => setShowComparisonDetails(!showComparisonDetails)}
+                            />
+
+                            {showComparisonDetails && (
+                                <View style={dashStyles.detailedComparison}>
+                                    <View style={dashStyles.compRow}>
+                                        <Text style={dashStyles.compRowLabel}>Energy Charges</Text>
+                                        <Text style={dashStyles.compRowPrev}>₹{comp.prevEnergy.toFixed(2)}</Text>
+                                        <Text style={dashStyles.compRowCurr}>₹{comp.currEnergy.toFixed(2)}</Text>
+                                        <Text style={dashStyles.compRowDiff}>
+                                            {comp.currEnergy - comp.prevEnergy <= 0 ? "-" : "+"}₹{Math.abs(comp.currEnergy - comp.prevEnergy).toFixed(2)}
+                                        </Text>
+                                    </View>
+                                    <View style={dashStyles.compRow}>
+                                        <Text style={dashStyles.compRowLabel}>Units (kWh)</Text>
+                                        <Text style={dashStyles.compRowPrev}>{comp.prevUnits} kWh</Text>
+                                        <Text style={dashStyles.compRowCurr}>{comp.currUnits} kWh</Text>
+                                        <Text style={dashStyles.compRowDiff}>
+                                            {comp.diffUnits <= 0 ? "" : "+"}{comp.diffUnits} kWh
+                                        </Text>
+                                    </View>
+                                    <View style={dashStyles.compRow}>
+                                        <Text style={dashStyles.compRowLabel}>Daily Avg Cost</Text>
+                                        <Text style={dashStyles.compRowPrev}>₹{(comp.prevAmount / 30).toFixed(1)}</Text>
+                                        <Text style={dashStyles.compRowCurr}>₹{(comp.currAmount / 30).toFixed(1)}</Text>
+                                        <Text style={dashStyles.compRowDiff}>
+                                            {(comp.currAmount - comp.prevAmount) / 30 <= 0 ? "-" : "+"}₹{Math.abs((comp.currAmount - comp.prevAmount) / 30).toFixed(1)}
+                                        </Text>
+                                    </View>
+                                    <View style={dashStyles.compRow}>
+                                        <Text style={dashStyles.compRowLabel}>Fixed Charges</Text>
+                                        <Text style={dashStyles.compRowPrev}>₹{comp.prevFixed.toFixed(2)}</Text>
+                                        <Text style={dashStyles.compRowCurr}>₹{comp.currFixed.toFixed(2)}</Text>
+                                        <Text style={dashStyles.compRowDiff}>₹0.00</Text>
+                                    </View>
+                                </View>
+                            )}
+                        </Card>
+                    </>
+                )}
+
+                {/* ==================== TAB 2: AI RECOMMENDATIONS ==================== */}
+                {viewTab === "recommendations" && (
+                    <>
+                        {/* 1. IDENTIFY UNUSUAL CONSUMPTION (ANOMALIES) */}
+                        <Card style={{ backgroundColor: "#FFFDFD", borderColor: "#FBD0CC" }}>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons name="warning" size={19} color={colors.primary} />
+                                    <Text style={s.cardTitle}>{t("unusualConsumption")}</Text>
+                                </View>
+                                <Tag color={colors.primary} bg={colors.primarySoft}>
+                                    3 Anomalies
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                {t("unusualConsumptionDesc")}
                             </Text>
-                        </View>
-                        <Text style={dashStyles.opportunityAmount}>₹695 – ₹1,800/mo</Text>
-                    </View>
-                </Card>
+
+                            {/* Anomaly 1: Weekend Cooling Spike */}
+                            <View style={dashStyles.anomalyCard}>
+                                <View style={dashStyles.anomalyHeader}>
+                                    <View style={[dashStyles.anomalyIconWrap, { backgroundColor: "#FEE2E2" }]}>
+                                        <Ionicons name="trending-up" size={17} color={colors.primary} />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>{t("anomalySpikeTitle")}</Text>
+                                        <Text style={[dashStyles.anomalyMetric, { color: colors.primary }]}>
+                                            13.4 kWh (+28% vs 10.4 kWh avg)
+                                        </Text>
+                                    </View>
+                                    <Tag color={colors.primary} bg="#FEE2E2">High Spike</Tag>
+                                </View>
+                                <Text style={dashStyles.anomalyDesc}>
+                                    {t("anomalySpikeDesc")} Heavy continuous AC cycling between 1:00 PM – 4:30 PM.
+                                </Text>
+                                <TouchableOpacity
+                                    style={[
+                                        dashStyles.anomalyFixBtn,
+                                        appliedFixes.spike && dashStyles.anomalyFixBtnActive,
+                                    ]}
+                                    onPress={() => handleApplyFix("spike", "24°C AC Auto-Schedule", "₹320/month")}
+                                >
+                                    <Ionicons
+                                        name={appliedFixes.spike ? "checkmark-circle" : "flash-outline"}
+                                        size={14}
+                                        color={appliedFixes.spike ? colors.success : colors.primary}
+                                    />
+                                    <Text
+                                        style={[
+                                            dashStyles.anomalyFixBtnText,
+                                            appliedFixes.spike && { color: colors.success },
+                                        ]}
+                                    >
+                                        {appliedFixes.spike ? "✓ 24°C Schedule Active" : "Apply Fix: Schedule 24°C Mode (Save ₹320)"}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+
+                            {/* Anomaly 2: Midnight Vampire Leakage */}
+                            <View style={dashStyles.anomalyCard}>
+                                <View style={dashStyles.anomalyHeader}>
+                                    <View style={[dashStyles.anomalyIconWrap, { backgroundColor: "#FEF3C7" }]}>
+                                        <Ionicons name="moon-outline" size={17} color="#B45309" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>{t("anomalyVampireTitle")}</Text>
+                                        <Text style={[dashStyles.anomalyMetric, { color: "#B45309" }]}>
+                                            1.2 kWh drawn (2:00 AM – 5:00 AM)
+                                        </Text>
+                                    </View>
+                                    <Tag color="#B45309" bg="#FEF3C7">Vampire Draw</Tag>
+                                </View>
+                                <Text style={dashStyles.anomalyDesc}>
+                                    {t("anomalyVampireDesc")}
+                                </Text>
+                                <TouchableOpacity
+                                    style={[
+                                        dashStyles.anomalyFixBtn,
+                                        appliedFixes.vampire && dashStyles.anomalyFixBtnActive,
+                                    ]}
+                                    onPress={() => handleApplyFix("vampire", "Night Timer Power Cutoff", "₹194/month")}
+                                >
+                                    <Ionicons
+                                        name={appliedFixes.vampire ? "checkmark-circle" : "power-outline"}
+                                        size={14}
+                                        color={appliedFixes.vampire ? colors.success : colors.primary}
+                                    />
+                                    <Text
+                                        style={[
+                                            dashStyles.anomalyFixBtnText,
+                                            appliedFixes.vampire && { color: colors.success },
+                                        ]}
+                                    >
+                                        {appliedFixes.vampire ? "✓ Night Cutoff Scheduled" : "Apply Fix: Auto Night Standby Cutoff (Save ₹194)"}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+
+                            {/* Anomaly 3: Tariff Slab Threshold Risk */}
+                            <View style={dashStyles.anomalyCard}>
+                                <View style={dashStyles.anomalyHeader}>
+                                    <View style={[dashStyles.anomalyIconWrap, { backgroundColor: "#EDE9FE" }]}>
+                                        <Ionicons name="speedometer-outline" size={17} color="#7C3AED" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>{t("anomalySlabRiskTitle")}</Text>
+                                        <Text style={[dashStyles.anomalyMetric, { color: "#7C3AED" }]}>
+                                            Projected 325 kWh vs 300 kWh Limit
+                                        </Text>
+                                    </View>
+                                    <Tag color="#7C3AED" bg="#EDE9FE">Tariff Risk</Tag>
+                                </View>
+                                <Text style={dashStyles.anomalyDesc}>
+                                    {t("anomalySlabRiskDesc")}
+                                </Text>
+                                <TouchableOpacity
+                                    style={[
+                                        dashStyles.anomalyFixBtn,
+                                        appliedFixes.slab && dashStyles.anomalyFixBtnActive,
+                                    ]}
+                                    onPress={() => handleApplyFix("slab", "Daily Cap to 8.0 units/day", "₹135 penalty avoided")}
+                                >
+                                    <Ionicons
+                                        name={appliedFixes.slab ? "checkmark-circle" : "shield-checkmark-outline"}
+                                        size={14}
+                                        color={appliedFixes.slab ? colors.success : colors.primary}
+                                    />
+                                    <Text
+                                        style={[
+                                            dashStyles.anomalyFixBtnText,
+                                            appliedFixes.slab && { color: colors.success },
+                                        ]}
+                                    >
+                                        {appliedFixes.slab ? "✓ Daily Cap Active (8.0 units)" : "Apply Fix: Cap Daily Usage to 8.0 units (Avoid ₹135)"}
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        </Card>
+
+                        {/* 2. SUGGEST WAYS TO REDUCE BILLS */}
+                        <Card style={{ backgroundColor: "#FFFBF9", borderColor: "#FBD0CC" }}>
+                            <View style={s.rowBetween}>
+                                <Text style={s.cardTitle}>✦ {t("waysToReduceBills")}</Text>
+                                <Tag color={colors.primary} bg={colors.primarySoft}>
+                                    Save ₹720 – ₹2,520
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                High-impact saving measures customized to your TPCODL LT-Domestic connection
+                            </Text>
+
+                            {/* Tip 1: AC Optimization */}
+                            <View style={dashStyles.suggestionCard}>
+                                <View style={dashStyles.suggestionHeader}>
+                                    <View style={dashStyles.suggestionIconBox}>
+                                        <Ionicons name="snow" size={17} color={colors.primary} />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>{t("optimizeAC")}</Text>
+                                        <Text style={dashStyles.suggestionSaving}>Save up to ₹420/month</Text>
+                                    </View>
+                                    <TouchableOpacity
+                                        style={dashStyles.tipActionBtn}
+                                        onPress={() => Alert.alert("AC 24°C Guide", "Setting thermostat to 24°C instead of 20°C reduces compressor load by 36% without losing comfort.")}
+                                    >
+                                        <Text style={dashStyles.tipActionText}>1-Tap Mode</Text>
+                                    </TouchableOpacity>
+                                </View>
+                                <Text style={dashStyles.suggestionBody}>{t("acAdvice")}</Text>
+                            </View>
+
+                            {/* Tip 2: Prompt Payment Rebate */}
+                            <View style={dashStyles.suggestionCard}>
+                                <View style={dashStyles.suggestionHeader}>
+                                    <View style={dashStyles.suggestionIconBox}>
+                                        <Ionicons name="wallet-outline" size={17} color={colors.success} />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>Early Payment Online Rebate</Text>
+                                        <Text style={[dashStyles.suggestionSaving, { color: colors.success }]}>
+                                            Save ₹25.00 instantly
+                                        </Text>
+                                    </View>
+                                    <TouchableOpacity
+                                        style={[dashStyles.tipActionBtn, { borderColor: colors.success }]}
+                                        onPress={() => Alert.alert("Digital Rebate", "Pay your TPCODL bill via UPI / BBPS before 15 Nov to automatically deduct ₹25.00 from your bill!")}
+                                    >
+                                        <Text style={[dashStyles.tipActionText, { color: colors.success }]}>Pay Now</Text>
+                                    </TouchableOpacity>
+                                </View>
+                                <Text style={dashStyles.suggestionBody}>{t("onlineRebateInfo")}</Text>
+                            </View>
+
+                            {/* Tip 3: Peak Hour Load Shifting */}
+                            <View style={dashStyles.suggestionCard}>
+                                <View style={dashStyles.suggestionHeader}>
+                                    <View style={dashStyles.suggestionIconBox}>
+                                        <Ionicons name="time-outline" size={17} color="#0D9488" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>Shift Heavy Loads to Solar Hours</Text>
+                                        <Text style={[dashStyles.suggestionSaving, { color: "#0D9488" }]}>
+                                            Save up to ₹180/month
+                                        </Text>
+                                    </View>
+                                    <TouchableOpacity
+                                        style={dashStyles.tipActionBtn}
+                                        onPress={() => Alert.alert("Load Shifting", "Run water pump & washing machine between 10 AM – 2 PM when grid efficiency is highest.")}
+                                    >
+                                        <Text style={dashStyles.tipActionText}>Set Alert</Text>
+                                    </TouchableOpacity>
+                                </View>
+                                <Text style={dashStyles.suggestionBody}>
+                                    Run washing machines and water motors between 10:00 AM – 2:00 PM rather than the 6:00 PM – 10:00 PM peak.
+                                </Text>
+                            </View>
+
+                            {/* Tip 4: Standby Power Cut */}
+                            <View style={dashStyles.suggestionCard}>
+                                <View style={dashStyles.suggestionHeader}>
+                                    <View style={dashStyles.suggestionIconBox}>
+                                        <Ionicons name="power" size={17} color="#4F46E5" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>Eliminate Vampire Standby Draw</Text>
+                                        <Text style={[dashStyles.suggestionSaving, { color: "#4F46E5" }]}>
+                                            Save up to ₹95/month
+                                        </Text>
+                                    </View>
+                                </View>
+                                <Text style={dashStyles.suggestionBody}>{t("standbyAdvice")}</Text>
+                            </View>
+
+                            {/* Tip 5: Rooftop Solar */}
+                            <View style={dashStyles.suggestionCard}>
+                                <View style={dashStyles.suggestionHeader}>
+                                    <View style={dashStyles.suggestionIconBox}>
+                                        <Ionicons name="sunny" size={17} color="#D97706" />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={s.bodyStrong}>PM Surya Ghar Rooftop Solar</Text>
+                                        <Text style={[dashStyles.suggestionSaving, { color: "#D97706" }]}>
+                                            Save up to ₹1,800/month (75%)
+                                        </Text>
+                                    </View>
+                                </View>
+                                <Text style={dashStyles.suggestionBody}>{t("solarAdvice")}</Text>
+                            </View>
+
+                            {/* Total Savings Opportunity Highlight Banner */}
+                            <View style={dashStyles.totalOpportunityBanner}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={dashStyles.opportunityTitle}>{t("totalSavingsOpportunity")}</Text>
+                                    <Text style={dashStyles.opportunitySubtitle}>
+                                        Implementing these measures can drop your domestic bill by up to 55%!
+                                    </Text>
+                                </View>
+                                <Text style={dashStyles.opportunityAmount}>₹720 – ₹2,520/mo</Text>
+                            </View>
+                        </Card>
+
+                        {/* 3. RECOMMEND ENERGY-EFFICIENT HABITS (HABIT TRACKER) */}
+                        <Card>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons name="leaf" size={19} color={colors.success} />
+                                    <Text style={s.cardTitle}>{t("energyEfficientHabits")}</Text>
+                                </View>
+                                <Tag color={colors.success} bg={colors.successSoft}>
+                                    {t("habitTracker")}
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                Daily micro-habits that naturally reduce power consumption
+                            </Text>
+
+                            {/* Eco Score & Streak Card */}
+                            <View style={dashStyles.ecoScoreRow}>
+                                <View style={dashStyles.ecoScoreBox}>
+                                    <Text style={dashStyles.ecoScoreNumber}>{ecoScore}</Text>
+                                    <Text style={dashStyles.ecoScoreLabel}>{t("habitScore")} / 100</Text>
+                                    <Text style={dashStyles.ecoScoreStatus}>
+                                        {ecoScore >= 85 ? "⭐ Green Champion" : ecoScore >= 70 ? "🌿 Energy Saver" : "🌱 Eco Learner"}
+                                    </Text>
+                                </View>
+
+                                <View style={dashStyles.ecoStreakBox}>
+                                    <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                                        <Text style={{ fontSize: 20 }}>🔥</Text>
+                                        <Text style={dashStyles.ecoStreakDays}>6 Days</Text>
+                                    </View>
+                                    <Text style={dashStyles.ecoStreakTitle}>{t("streakTitle")}</Text>
+                                    <Text style={dashStyles.ecoStreakSub}>Top 5% in TPCODL</Text>
+                                </View>
+                            </View>
+
+                            {/* 5 Interactive Habits Checklist */}
+                            <View style={{ gap: 8, marginTop: 12 }}>
+                                {[
+                                    {
+                                        key: "ac24",
+                                        icon: "snow-outline",
+                                        name: "The 24°C Comfort Rule",
+                                        desc: "Keep AC thermostat at 24°C and ceiling fan on low.",
+                                        points: "+8 pts · Save ~₹350/mo",
+                                    },
+                                    {
+                                        key: "geyser",
+                                        icon: "water-outline",
+                                        name: "15-Minute Geyser Rule",
+                                        desc: "Turn water heater off 15 mins before shower ends.",
+                                        points: "+8 pts · Save ~₹180/mo",
+                                    },
+                                    {
+                                        key: "standby",
+                                        icon: "power-outline",
+                                        name: "Vampire Kill Switch",
+                                        desc: "Switch off TV, consoles & chargers at the wall before sleep.",
+                                        points: "+8 pts · Save ~₹95/mo",
+                                    },
+                                    {
+                                        key: "daylight",
+                                        icon: "sunny-outline",
+                                        name: "Natural Daylight Harvesting",
+                                        desc: "Open window curtains and turn off morning lights.",
+                                        points: "+8 pts · Save ~₹60/mo",
+                                    },
+                                    {
+                                        key: "fridge",
+                                        icon: "cube-outline",
+                                        name: "Refrigerator Clearance Check",
+                                        desc: "Maintain 2-inch clearance behind coils for ventilation.",
+                                        points: "+8 pts · Save ~₹50/mo",
+                                    },
+                                ].map((habit) => {
+                                    const isDone = completedHabits[habit.key];
+                                    return (
+                                        <Pressable
+                                            key={habit.key}
+                                            style={[
+                                                dashStyles.habitRow,
+                                                isDone && dashStyles.habitRowDone,
+                                            ]}
+                                            onPress={() => toggleHabit(habit.key, habit.name)}
+                                        >
+                                            <View
+                                                style={[
+                                                    dashStyles.habitCheckbox,
+                                                    isDone && dashStyles.habitCheckboxDone,
+                                                ]}
+                                            >
+                                                <Ionicons
+                                                    name={isDone ? "checkmark" : "ellipse-outline"}
+                                                    size={16}
+                                                    color={isDone ? "#fff" : colors.muted}
+                                                />
+                                            </View>
+
+                                            <View style={{ flex: 1 }}>
+                                                <Text
+                                                    style={[
+                                                        s.bodyStrong,
+                                                        isDone && { textDecorationLine: "line-through", color: colors.muted },
+                                                    ]}
+                                                >
+                                                    {habit.name}
+                                                </Text>
+                                                <Text style={dashStyles.habitDesc}>{habit.desc}</Text>
+                                                <Text style={dashStyles.habitPoints}>{habit.points}</Text>
+                                            </View>
+
+                                            <Tag
+                                                color={isDone ? colors.success : colors.muted}
+                                                bg={isDone ? colors.successSoft : colors.surfaceAlt}
+                                            >
+                                                {isDone ? t("practicedToday") : t("tapToComplete")}
+                                            </Tag>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+                        </Card>
+
+                        {/* 4. PERSONALIZED MONTHLY SAVING TARGETS */}
+                        <Card style={{ backgroundColor: "#F8FAFC", borderColor: "#CBD5E1" }}>
+                            <View style={s.rowBetween}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+                                    <Ionicons name="flag-outline" size={19} color={colors.primary} />
+                                    <Text style={s.cardTitle}>{t("savingTargets")}</Text>
+                                </View>
+                                <Tag color={activeTarget.color} bg={colors.surfaceAlt}>
+                                    {activeTarget.percent} Cut
+                                </Tag>
+                            </View>
+                            <Text style={s.muted}>
+                                {t("savingTargetSubtitle")}
+                            </Text>
+
+                            {/* 3 Preset Goal Selector Cards */}
+                            <View style={dashStyles.targetPresetsRow}>
+                                {Object.values(savingTargetOptions).map((target) => {
+                                    const isSelected = selectedTargetKey === target.key;
+                                    return (
+                                        <Pressable
+                                            key={target.key}
+                                            style={[
+                                                dashStyles.targetCard,
+                                                isSelected && dashStyles.targetCardActive,
+                                            ]}
+                                            onPress={() => setSelectedTargetKey(target.key)}
+                                        >
+                                            <Text
+                                                style={[
+                                                    dashStyles.targetCardTitle,
+                                                    isSelected && { color: colors.primary, fontWeight: "800" },
+                                                ]}
+                                                numberOfLines={1}
+                                            >
+                                                {target.title}
+                                            </Text>
+                                            <Text style={dashStyles.targetKwh}>{target.kwh} kWh</Text>
+                                            <Text style={dashStyles.targetSavingsText}>Save {target.savings}</Text>
+                                        </Pressable>
+                                    );
+                                })}
+                            </View>
+
+                            {/* Active Target Progress Box */}
+                            <View style={dashStyles.targetProgressPanel}>
+                                <View style={s.rowBetween}>
+                                    <View>
+                                        <Text style={dashStyles.targetProgressTitle}>
+                                            Target: {activeTarget.kwh} kWh (~₹{activeTarget.bill.toLocaleString("en-IN")})
+                                        </Text>
+                                        <Text style={s.muted}>
+                                            Consumed {consumedSoFar} kWh · 22 of 30 days
+                                        </Text>
+                                    </View>
+                                    <Tag
+                                        color={activeTarget.status === "On Track" ? colors.success : "#B45309"}
+                                        bg={activeTarget.status === "On Track" ? colors.successSoft : "#FEF3C7"}
+                                    >
+                                        ● {activeTarget.status === "On Track" ? t("onTrack") : t("atRisk")}
+                                    </Tag>
+                                </View>
+
+                                {/* Progress Bar */}
+                                <View style={dashStyles.targetBarBg}>
+                                    <View
+                                        style={[
+                                            dashStyles.targetBarFill,
+                                            {
+                                                width: progressPercent + "%",
+                                                backgroundColor:
+                                                    progressPercent > 90
+                                                        ? colors.primary
+                                                        : progressPercent > 75
+                                                            ? "#D97706"
+                                                            : colors.success,
+                                            },
+                                        ]}
+                                    />
+                                </View>
+
+                                <View style={s.rowBetween}>
+                                    <Text style={dashStyles.targetBarLabel}>
+                                        {progressPercent}% of target allowance used
+                                    </Text>
+                                    <Text style={dashStyles.targetBarLabel}>
+                                        {activeTarget.kwh - consumedSoFar} kWh remaining
+                                    </Text>
+                                </View>
+
+                                {/* Allowance & Projected Savings Row */}
+                                <View style={dashStyles.targetMetricsRow}>
+                                    <View style={dashStyles.targetMetricItem}>
+                                        <Text style={dashStyles.targetMetricValue}>{activeTarget.allowance} kWh/day</Text>
+                                        <Text style={dashStyles.targetMetricLabel}>{t("dailyLimitRemaining")}</Text>
+                                    </View>
+
+                                    <View style={dashStyles.targetMetricDivider} />
+
+                                    <View style={dashStyles.targetMetricItem}>
+                                        <Text style={[dashStyles.targetMetricValue, { color: colors.success }]}>
+                                            {activeTarget.savings}
+                                        </Text>
+                                        <Text style={dashStyles.targetMetricLabel}>{t("projectedSavings")}</Text>
+                                    </View>
+                                </View>
+
+                                {/* Commit Goal Button */}
+                                <TouchableOpacity
+                                    style={dashStyles.targetCommitBtn}
+                                    onPress={() => handleCommitTarget(activeTarget)}
+                                >
+                                    <Ionicons name="flag" size={16} color="#fff" />
+                                    <Text style={dashStyles.targetCommitBtnText}>
+                                        Commit to {activeTarget.kwh} kWh Goal ({activeTarget.savings})
+                                    </Text>
+                                </TouchableOpacity>
+                            </View>
+                        </Card>
+                    </>
+                )}
             </ScrollView>
         </SafeAreaView>
     );
 }
 
 const dashStyles = StyleSheet.create({
+    mainViewSwitcher: {
+        flexDirection: "row",
+        backgroundColor: "#E2E8F0",
+        borderRadius: 14,
+        padding: 4,
+        marginBottom: 14,
+        gap: 6,
+    },
+    mainViewTab: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 10,
+        borderRadius: 11,
+    },
+    mainViewTabActive: {
+        backgroundColor: colors.primary,
+        elevation: 2,
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.15,
+        shadowRadius: 2,
+    },
+    mainViewTabText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: colors.text,
+    },
+    mainViewTabTextActive: {
+        color: "#fff",
+        fontWeight: "900",
+    },
+    recommendationBadge: {
+        backgroundColor: "#fff",
+        borderRadius: 9,
+        paddingHorizontal: 6,
+        paddingVertical: 1,
+    },
+    recommendationBadgeText: {
+        fontSize: 10,
+        fontWeight: "900",
+        color: colors.primary,
+    },
+    recommendationBannerQuick: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        backgroundColor: colors.primarySoft,
+        borderRadius: 14,
+        padding: 12,
+        marginBottom: 14,
+        borderWidth: 1,
+        borderColor: "#FBD0CC",
+    },
+    recommendationBannerIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    recommendationBannerTitle: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.primary,
+    },
+    recommendationBannerSub: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 1,
+    },
     timeframeSelectorRow: {
-        flexDirection: 'row',
-        backgroundColor: '#E2E8F0',
+        flexDirection: "row",
+        backgroundColor: "#E2E8F0",
         borderRadius: 14,
         padding: 4,
         marginBottom: 14,
@@ -2563,29 +3220,29 @@ const dashStyles = StyleSheet.create({
     timeframeTab: {
         flex: 1,
         paddingVertical: 9,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
         borderRadius: 10,
     },
     timeframeTabActive: {
-        backgroundColor: '#fff',
+        backgroundColor: "#fff",
         elevation: 2,
-        shadowColor: '#000',
+        shadowColor: "#000",
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.1,
         shadowRadius: 2,
     },
     timeframeTabText: {
         fontSize: 12,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.muted,
     },
     timeframeTabTextActive: {
         color: colors.primary,
-        fontWeight: '900',
+        fontWeight: "900",
     },
     togglePill: {
-        flexDirection: 'row',
+        flexDirection: "row",
         backgroundColor: colors.surfaceAlt,
         borderRadius: 16,
         padding: 2,
@@ -2600,15 +3257,15 @@ const dashStyles = StyleSheet.create({
     },
     toggleText: {
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.muted,
     },
     toggleTextActive: {
-        color: '#fff',
+        color: "#fff",
     },
     thresholdGuide: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 6,
         marginTop: 8,
         marginBottom: 2,
@@ -2616,13 +3273,13 @@ const dashStyles = StyleSheet.create({
     thresholdDash: {
         width: 16,
         height: 2,
-        backgroundColor: '#D97706',
+        backgroundColor: "#D97706",
         borderRadius: 1,
     },
     thresholdGuideText: {
         fontSize: 10,
-        fontWeight: '700',
-        color: '#B45309',
+        fontWeight: "700",
+        color: "#B45309",
     },
     activeMonthCallout: {
         backgroundColor: colors.surfaceAlt,
@@ -2641,45 +3298,45 @@ const dashStyles = StyleSheet.create({
         padding: 11,
         marginTop: 10,
         borderWidth: 1,
-        borderColor: '#F0F0F0',
+        borderColor: "#F0F0F0",
     },
     applianceHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         marginBottom: 8,
     },
     applianceTitleRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 8,
     },
     applianceIconWrap: {
         width: 32,
         height: 32,
         borderRadius: 8,
-        backgroundColor: '#fff',
-        alignItems: 'center',
-        justifyContent: 'center',
+        backgroundColor: "#fff",
+        alignItems: "center",
+        justifyContent: "center",
     },
     appliancePercent: {
         fontSize: 14,
-        fontWeight: '900',
+        fontWeight: "900",
         color: colors.text,
         marginBottom: 2,
     },
     applianceProgressBg: {
         height: 6,
-        backgroundColor: '#E2E8F0',
+        backgroundColor: "#E2E8F0",
         borderRadius: 3,
-        overflow: 'hidden',
+        overflow: "hidden",
     },
     applianceProgressFill: {
-        height: '100%',
+        height: "100%",
         borderRadius: 3,
     },
     compareChipsRow: {
-        flexDirection: 'row',
+        flexDirection: "row",
         gap: 8,
         marginTop: 10,
         marginBottom: 6,
@@ -2695,13 +3352,13 @@ const dashStyles = StyleSheet.create({
     },
     compareChipText: {
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.muted,
     },
     comparisonCols: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
         marginVertical: 12,
     },
     comparisonCol: {
@@ -2709,30 +3366,30 @@ const dashStyles = StyleSheet.create({
         backgroundColor: colors.surfaceAlt,
         borderRadius: 12,
         padding: 12,
-        alignItems: 'center',
+        alignItems: "center",
         borderWidth: 1,
-        borderColor: '#E2E8F0',
+        borderColor: "#E2E8F0",
     },
     comparisonColActive: {
         backgroundColor: colors.primarySoft,
-        borderColor: '#FBD0CC',
+        borderColor: "#FBD0CC",
     },
     comparisonColTitle: {
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.muted,
         marginBottom: 4,
     },
     comparisonBigAmount: {
         fontSize: 18,
-        fontWeight: '900',
+        fontWeight: "900",
         color: colors.text,
         marginBottom: 2,
     },
     comparisonUnits: {
         fontSize: 11,
         color: colors.muted,
-        fontWeight: '600',
+        fontWeight: "600",
     },
     comparisonDaily: {
         fontSize: 10,
@@ -2741,17 +3398,17 @@ const dashStyles = StyleSheet.create({
     },
     vsDivider: {
         paddingHorizontal: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
     },
     vsText: {
         fontSize: 11,
-        fontWeight: '900',
+        fontWeight: "900",
         color: colors.muted,
     },
     diffBanner: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 6,
         backgroundColor: colors.successSoft,
         paddingHorizontal: 12,
@@ -2768,52 +3425,52 @@ const dashStyles = StyleSheet.create({
         marginTop: 8,
         paddingTop: 8,
         borderTopWidth: 1,
-        borderTopColor: '#F0F0F0',
+        borderTopColor: "#F0F0F0",
         gap: 6,
     },
     compRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         paddingVertical: 4,
     },
     compRowLabel: {
         flex: 2,
         fontSize: 11,
-        fontWeight: '600',
+        fontWeight: "600",
         color: colors.text,
     },
     compRowPrev: {
         flex: 1.2,
         fontSize: 11,
         color: colors.muted,
-        textAlign: 'right',
+        textAlign: "right",
     },
     compRowCurr: {
         flex: 1.2,
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.text,
-        textAlign: 'right',
+        textAlign: "right",
     },
     compRowDiff: {
         flex: 1.2,
         fontSize: 11,
-        fontWeight: '700',
+        fontWeight: "700",
         color: colors.success,
-        textAlign: 'right',
+        textAlign: "right",
     },
     suggestionCard: {
-        backgroundColor: '#fff',
+        backgroundColor: "#fff",
         borderRadius: 12,
         padding: 12,
         marginTop: 10,
         borderWidth: 1,
-        borderColor: '#F3F4F6',
+        borderColor: "#F3F4F6",
     },
     suggestionHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
+        flexDirection: "row",
+        alignItems: "center",
         gap: 10,
         marginBottom: 5,
     },
@@ -2822,12 +3479,12 @@ const dashStyles = StyleSheet.create({
         height: 32,
         borderRadius: 8,
         backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
+        alignItems: "center",
+        justifyContent: "center",
     },
     suggestionSaving: {
         fontSize: 11,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.primary,
         marginTop: 1,
     },
@@ -2837,20 +3494,33 @@ const dashStyles = StyleSheet.create({
         color: colors.text,
         marginTop: 2,
     },
+    tipActionBtn: {
+        paddingHorizontal: 10,
+        paddingVertical: 5,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: colors.primary,
+        backgroundColor: "#fff",
+    },
+    tipActionText: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.primary,
+    },
     totalOpportunityBanner: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
         backgroundColor: colors.primarySoft,
         borderRadius: 12,
         padding: 14,
         marginTop: 14,
         borderWidth: 1,
-        borderColor: '#FBD0CC',
+        borderColor: "#FBD0CC",
     },
     opportunityTitle: {
         fontSize: 13,
-        fontWeight: '800',
+        fontWeight: "800",
         color: colors.primary,
     },
     opportunitySubtitle: {
@@ -2860,8 +3530,264 @@ const dashStyles = StyleSheet.create({
     },
     opportunityAmount: {
         fontSize: 15,
-        fontWeight: '900',
+        fontWeight: "900",
         color: colors.primary,
+    },
+    // AI Recommendations Styles
+    anomalyCard: {
+        backgroundColor: "#fff",
+        borderRadius: 12,
+        padding: 12,
+        marginTop: 10,
+        borderWidth: 1,
+        borderColor: "#F3F4F6",
+    },
+    anomalyHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        marginBottom: 6,
+    },
+    anomalyIconWrap: {
+        width: 34,
+        height: 34,
+        borderRadius: 10,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    anomalyMetric: {
+        fontSize: 11,
+        fontWeight: "700",
+        marginTop: 1,
+    },
+    anomalyDesc: {
+        fontSize: 12,
+        color: colors.text,
+        lineHeight: 18,
+        marginVertical: 4,
+    },
+    anomalyFixBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: colors.primarySoft,
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+        borderRadius: 8,
+        marginTop: 6,
+        borderWidth: 1,
+        borderColor: "#FBD0CC",
+    },
+    anomalyFixBtnActive: {
+        backgroundColor: colors.successSoft,
+        borderColor: "#A7F3D0",
+    },
+    anomalyFixBtnText: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: colors.primary,
+    },
+    ecoScoreRow: {
+        flexDirection: "row",
+        gap: 10,
+        marginTop: 12,
+    },
+    ecoScoreBox: {
+        flex: 1.2,
+        backgroundColor: colors.successSoft,
+        borderRadius: 12,
+        padding: 12,
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "#A7F3D0",
+    },
+    ecoScoreNumber: {
+        fontSize: 26,
+        fontWeight: "900",
+        color: colors.success,
+    },
+    ecoScoreLabel: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: colors.success,
+        marginTop: 1,
+    },
+    ecoScoreStatus: {
+        fontSize: 10,
+        fontWeight: "800",
+        color: "#065F46",
+        marginTop: 4,
+    },
+    ecoStreakBox: {
+        flex: 1,
+        backgroundColor: "#FFF7ED",
+        borderRadius: 12,
+        padding: 12,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: "#FFEDD5",
+    },
+    ecoStreakDays: {
+        fontSize: 18,
+        fontWeight: "900",
+        color: "#C2410C",
+    },
+    ecoStreakTitle: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: "#9A3412",
+        marginTop: 2,
+    },
+    ecoStreakSub: {
+        fontSize: 10,
+        color: "#C2410C",
+        marginTop: 1,
+    },
+    habitRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        backgroundColor: "#fff",
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: "#F1F5F9",
+    },
+    habitRowDone: {
+        backgroundColor: "#F8FAFC",
+        borderColor: "#E2E8F0",
+    },
+    habitCheckbox: {
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    habitCheckboxDone: {
+        backgroundColor: colors.success,
+        borderColor: colors.success,
+    },
+    habitDesc: {
+        fontSize: 11,
+        color: colors.muted,
+        marginTop: 1,
+    },
+    habitPoints: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.success,
+        marginTop: 2,
+    },
+    targetPresetsRow: {
+        flexDirection: "row",
+        gap: 8,
+        marginTop: 12,
+    },
+    targetCard: {
+        flex: 1,
+        backgroundColor: "#fff",
+        borderRadius: 10,
+        padding: 9,
+        borderWidth: 1.5,
+        borderColor: "#E2E8F0",
+        alignItems: "center",
+    },
+    targetCardActive: {
+        borderColor: colors.primary,
+        backgroundColor: colors.primarySoft,
+    },
+    targetCardTitle: {
+        fontSize: 10,
+        fontWeight: "700",
+        color: colors.text,
+        marginBottom: 2,
+    },
+    targetKwh: {
+        fontSize: 14,
+        fontWeight: "900",
+        color: colors.text,
+    },
+    targetSavingsText: {
+        fontSize: 9,
+        color: colors.success,
+        fontWeight: "800",
+        marginTop: 2,
+    },
+    targetProgressPanel: {
+        backgroundColor: "#fff",
+        borderRadius: 12,
+        padding: 14,
+        marginTop: 12,
+        borderWidth: 1,
+        borderColor: "#E2E8F0",
+    },
+    targetProgressTitle: {
+        fontSize: 13,
+        fontWeight: "800",
+        color: colors.text,
+    },
+    targetBarBg: {
+        height: 10,
+        backgroundColor: "#E2E8F0",
+        borderRadius: 5,
+        overflow: "hidden",
+        marginVertical: 10,
+    },
+    targetBarFill: {
+        height: "100%",
+        borderRadius: 5,
+    },
+    targetBarLabel: {
+        fontSize: 10,
+        color: colors.muted,
+        fontWeight: "600",
+    },
+    targetMetricsRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-around",
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 10,
+        paddingVertical: 10,
+        marginTop: 12,
+    },
+    targetMetricItem: {
+        alignItems: "center",
+    },
+    targetMetricValue: {
+        fontSize: 14,
+        fontWeight: "900",
+        color: colors.text,
+    },
+    targetMetricLabel: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 1,
+    },
+    targetMetricDivider: {
+        width: 1,
+        height: 24,
+        backgroundColor: "#CBD5E1",
+    },
+    targetCommitBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: colors.primary,
+        paddingVertical: 12,
+        borderRadius: 10,
+        marginTop: 12,
+    },
+    targetCommitBtnText: {
+        color: "#fff",
+        fontSize: 12,
+        fontWeight: "800",
     },
 });
 

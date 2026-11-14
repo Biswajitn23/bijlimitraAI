@@ -409,6 +409,50 @@ export default function HomeScreen({ navigation }) {
                     />
                 </View>
 
+                {/* AI RECOMMENDATIONS CALLOUT BANNER */}
+                <Pressable
+                    style={{
+                        backgroundColor: '#FFF1F2',
+                        borderRadius: 14,
+                        padding: 14,
+                        marginTop: 14,
+                        marginBottom: 6,
+                        borderWidth: 1,
+                        borderColor: '#FECDD3',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 12,
+                    }}
+                    onPress={() => navigation?.navigate?.('Insights')}
+                >
+                    <View
+                        style={{
+                            width: 38,
+                            height: 38,
+                            borderRadius: 19,
+                            backgroundColor: colors.primary,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                        }}
+                    >
+                        <Ionicons name="sparkles" size={20} color="#fff" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>
+                                AI Recommendations & Anomalies
+                            </Text>
+                            <View style={{ backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8 }}>
+                                <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>3 New</Text>
+                            </View>
+                        </View>
+                        <Text style={{ fontSize: 11, color: colors.muted, marginTop: 2 }}>
+                            Weekend surge detected · Save up to ₹2,520/mo
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+                </Pressable>
+
                 {/* RECENT ACTIVITY */}
                 <SectionTitle
                     title={tr.recentActivity}
