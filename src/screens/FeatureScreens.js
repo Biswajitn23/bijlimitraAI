@@ -5783,6 +5783,15 @@ export function ProfileScreen() {
                             )
                         }
                     />
+
+                    <View style={s.separator} />
+
+                    <Row
+                        icon="rocket-outline"
+                        title="App Tour & Onboarding"
+                        value="Replay Splash, Feature Tour & Landing"
+                        onPress={() => logout()}
+                    />
                 </Card>
 
                 {/* 4b. SECURE USER SESSION */}

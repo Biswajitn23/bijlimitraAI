@@ -16,22 +16,41 @@ import { AnimatedEnergyPulse } from '../components/EnergyGraphics';
 
 const Tab = createBottomTabNavigator();
 
-// Custom Tab Button with Spring Feedback & Active Pill
-function AwesomeTabButton(props) {
+// Awesome Animated Tab Button with Lift, Scale & Glow Capsule
+function AnimatedAwesomeTabButton(props) {
     const { item, onPress, onLongPress, colors, isDark } = props || {};
     const focused = Boolean(props?.focused ?? props?.accessibilityState?.selected ?? false);
-    const scaleAnim = useRef(new Animated.Value(focused ? 1.05 : 1)).current;
+
+    // Dynamic animation values
+    const scaleAnim = useRef(new Animated.Value(focused ? 1.08 : 1)).current;
+    const translateYAnim = useRef(new Animated.Value(focused ? -5 : 0)).current;
+    const glowAnim = useRef(new Animated.Value(focused ? 1 : 0)).current;
 
     useEffect(() => {
-        Animated.spring(scaleAnim, {
-            toValue: focused ? 1.05 : 1,
-            friction: 5,
-            tension: 50,
-            useNativeDriver: true,
-        }).start();
-    }, [focused, scaleAnim]);
+        Animated.parallel([
+            Animated.spring(scaleAnim, {
+                toValue: focused ? 1.08 : 1,
+                friction: 5,
+                tension: 70,
+                useNativeDriver: true,
+            }),
+            Animated.spring(translateYAnim, {
+                toValue: focused ? -5 : 0,
+                friction: 6,
+                tension: 80,
+                useNativeDriver: true,
+            }),
+            Animated.timing(glowAnim, {
+                toValue: focused ? 1 : 0,
+                duration: 220,
+                useNativeDriver: true,
+            }),
+        ]).start();
+    }, [focused, scaleAnim, translateYAnim, glowAnim]);
 
-    // Center Action Button (Assistant / AI)
+    if (!item) return null;
+
+    // Center Action Button (Bijli AI Assistant)
     if (item.isCenter) {
         return (
             <TouchableOpacity
@@ -41,27 +60,42 @@ function AwesomeTabButton(props) {
                 style={styles.centerBtnContainer}
             >
                 <AnimatedEnergyPulse
-                    size={62}
-                    color={isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(198, 40, 40, 0.35)'}
-                    pulseSpeed={1800}
+                    size={focused ? 68 : 60}
+                    color={
+                        focused
+                            ? (isDark ? 'rgba(56, 189, 248, 0.6)' : 'rgba(198, 40, 40, 0.45)')
+                            : (isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(198, 40, 40, 0.25)')
+                    }
+                    pulseSpeed={focused ? 1200 : 1800}
                 >
-                    <View
+                    <Animated.View
                         style={[
                             styles.centerBtn,
                             {
                                 backgroundColor: colors.primary,
                                 shadowColor: colors.primary,
+                                transform: [{ scale: scaleAnim }, { translateY: translateYAnim }],
+                                borderColor: focused ? '#FACC15' : 'rgba(255, 255, 255, 0.4)',
+                                borderWidth: focused ? 2 : 1.5,
                             },
                         ]}
                     >
                         <Ionicons name="chatbubbles" size={24} color="#FFFFFF" />
-                        <View style={styles.centerAiDot} />
-                    </View>
+                        <View
+                            style={[
+                                styles.centerAiDot,
+                                focused && { backgroundColor: '#FACC15', transform: [{ scale: 1.2 }] },
+                            ]}
+                        />
+                    </Animated.View>
                 </AnimatedEnergyPulse>
                 <Text
                     style={[
                         styles.centerLabel,
-                        { color: focused ? colors.primary : colors.textSecondary },
+                        {
+                            color: focused ? colors.primary : colors.textSecondary,
+                            fontWeight: focused ? '900' : '700',
+                        },
                     ]}
                 >
                     Bijli AI
@@ -74,31 +108,50 @@ function AwesomeTabButton(props) {
         <TouchableOpacity
             onPress={onPress}
             onLongPress={onLongPress}
-            activeOpacity={0.75}
+            activeOpacity={0.7}
             style={styles.tabBtn}
         >
             <Animated.View
                 style={[
                     styles.tabPill,
-                    focused && {
-                        backgroundColor: colors.navPillBg,
+                    focused && [
+                        styles.tabPillActive,
+                        {
+                            backgroundColor: colors.navPillBg,
+                            borderColor: colors.navActiveTint,
+                        },
+                    ],
+                    {
+                        transform: [{ scale: scaleAnim }, { translateY: translateYAnim }],
                     },
-                    { transform: [{ scale: scaleAnim }] },
                 ]}
             >
                 <Ionicons
                     name={focused ? item.activeIcon : item.inactiveIcon}
-                    size={21}
+                    size={focused ? 23 : 20}
                     color={focused ? colors.navActiveTint : colors.navInactiveTint}
                 />
-                {focused && <View style={[styles.activeDot, { backgroundColor: colors.navActiveTint }]} />}
+
+                {/* Animated Glowing Active Under-Dot */}
+                {focused && (
+                    <Animated.View
+                        style={[
+                            styles.activeDot,
+                            {
+                                backgroundColor: colors.navActiveTint,
+                                opacity: glowAnim,
+                            },
+                        ]}
+                    />
+                )}
             </Animated.View>
+
             <Text
                 style={[
                     styles.tabLabel,
                     {
                         color: focused ? colors.navActiveTint : colors.navInactiveTint,
-                        fontWeight: focused ? '800' : '600',
+                        fontWeight: focused ? '900' : '600',
                     },
                 ]}
             >
@@ -121,16 +174,16 @@ export default function MainTabNavigator() {
                     bottom: 14,
                     left: 12,
                     right: 12,
-                    height: 68,
-                    borderRadius: 28,
+                    height: 70,
+                    borderRadius: 30,
                     backgroundColor: colors.navBackground,
                     borderWidth: 1.5,
                     borderColor: colors.navBorder,
-                    elevation: 16,
-                    shadowColor: '#000000',
+                    elevation: 18,
+                    shadowColor: isDark ? '#38BDF8' : '#000000',
                     shadowOffset: { width: 0, height: 6 },
-                    shadowOpacity: isDark ? 0.4 : 0.12,
-                    shadowRadius: 16,
+                    shadowOpacity: isDark ? 0.3 : 0.12,
+                    shadowRadius: 18,
                     paddingHorizontal: 6,
                 },
             }}
@@ -140,7 +193,7 @@ export default function MainTabNavigator() {
                 component={HomeScreen}
                 options={{
                     tabBarButton: (props) => (
-                        <AwesomeTabButton
+                        <AnimatedAwesomeTabButton
                             {...props}
                             item={{
                                 label: 'Home',
@@ -159,7 +212,7 @@ export default function MainTabNavigator() {
                 component={BillsScreen}
                 options={{
                     tabBarButton: (props) => (
-                        <AwesomeTabButton
+                        <AnimatedAwesomeTabButton
                             {...props}
                             item={{
                                 label: 'Bills',
@@ -178,7 +231,7 @@ export default function MainTabNavigator() {
                 component={AssistantScreen}
                 options={{
                     tabBarButton: (props) => (
-                        <AwesomeTabButton
+                        <AnimatedAwesomeTabButton
                             {...props}
                             item={{
                                 label: 'Bijli AI',
@@ -196,7 +249,7 @@ export default function MainTabNavigator() {
                 component={InsightsScreen}
                 options={{
                     tabBarButton: (props) => (
-                        <AwesomeTabButton
+                        <AnimatedAwesomeTabButton
                             {...props}
                             item={{
                                 label: 'Insights',
@@ -215,7 +268,7 @@ export default function MainTabNavigator() {
                 component={ProfileScreen}
                 options={{
                     tabBarButton: (props) => (
-                        <AwesomeTabButton
+                        <AnimatedAwesomeTabButton
                             {...props}
                             item={{
                                 label: 'Profile',
@@ -242,17 +295,22 @@ const styles = StyleSheet.create({
     tabPill: {
         paddingHorizontal: 12,
         paddingVertical: 5,
-        borderRadius: 16,
+        borderRadius: 18,
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
     },
+    tabPillActive: {
+        paddingHorizontal: 15,
+        paddingVertical: 6,
+        borderWidth: 1.5,
+    },
     activeDot: {
-        width: 4,
-        height: 4,
-        borderRadius: 2,
+        width: 5,
+        height: 5,
+        borderRadius: 2.5,
         position: 'absolute',
-        bottom: -2,
+        bottom: -3,
     },
     tabLabel: {
         fontSize: 10,
@@ -271,19 +329,19 @@ const styles = StyleSheet.create({
         borderRadius: 26,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.35,
-        shadowRadius: 8,
-        elevation: 8,
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.4,
+        shadowRadius: 10,
+        elevation: 10,
         position: 'relative',
     },
     centerAiDot: {
         position: 'absolute',
-        top: 8,
-        right: 10,
-        width: 7,
-        height: 7,
-        borderRadius: 3.5,
+        top: 7,
+        right: 9,
+        width: 8,
+        height: 8,
+        borderRadius: 4,
         backgroundColor: '#FACC15',
         borderWidth: 1.5,
         borderColor: '#FFFFFF',

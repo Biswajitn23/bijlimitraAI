@@ -387,12 +387,12 @@ export function AuthProvider({ children }) {
     const [userDataStore, setUserDataStore] = useState(INITIAL_USER_DATA);
 
     // Initial default user: Biswajit Sahoo
-    const [currentUser, setCurrentUser] = useState(INITIAL_USERS[0]);
+    const [currentUser, setCurrentUser] = useState(null);
 
     // Secure session state with token and timestamps
     const [session, setSession] = useState({
-        isAuthenticated: true,
-        token: 'bm_jwt_usr_biswajit_9f82d018cb374a',
+        isAuthenticated: false,
+        token: null,
         createdAt: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
         device: 'Linux Mobile / Expo Client',
