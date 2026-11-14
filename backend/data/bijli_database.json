@@ -1,0 +1,71 @@
+{
+  "users": [
+    {
+      "id": "usr_biswajit",
+      "name": "Biswajit Sahoo",
+      "email": "biswajit.sahoo@gmail.com",
+      "phone": "9861054321",
+      "consumerNumber": "10084729104",
+      "meterNumber": "TPC-OD-94821",
+      "sanctionedLoad": "3.0 kW",
+      "subDivision": "Bhubaneswar Central-II",
+      "discom": "TP Central Odisha Distribution Ltd (TPCODL)",
+      "address": "Plot 42, Saheed Nagar, Bhubaneswar, Odisha 751007",
+      "tariffCategory": "Domestic (LT-1)"
+    }
+  ],
+  "uploadedBills": [
+    {
+      "id": "upl_001",
+      "userId": "usr_biswajit",
+      "consumerNumber": "10084729104",
+      "fileName": "TPCODL_May_2026.jpg",
+      "uploadedAt": "2026-11-14T08:14:43.753Z",
+      "uploadStatus": "extracted"
+    }
+  ],
+  "extractedBills": [
+    {
+      "id": "ext_001",
+      "userId": "usr_biswajit",
+      "consumerId": "10084729104",
+      "consumerName": "Biswajit Sahoo",
+      "provider": "TP Central Odisha Distribution Ltd (TPCODL)",
+      "billingPeriod": "01 Apr 2026 – 30 Apr 2026",
+      "unitsConsumed": 240,
+      "amount": 1248,
+      "dueDate": "22 May 2026",
+      "promptRebateDate": "12 May 2026",
+      "confidence": 0.984
+    }
+  ],
+  "consumptionHistory": [
+    {
+      "id": "c_1",
+      "userId": "usr_biswajit",
+      "month": "May",
+      "year": 2026,
+      "units": 240,
+      "amount": 1248,
+      "status": "Pending"
+    },
+    {
+      "id": "c_2",
+      "userId": "usr_biswajit",
+      "month": "Apr",
+      "year": 2026,
+      "units": 190,
+      "amount": 980,
+      "status": "Paid"
+    },
+    {
+      "id": "c_3",
+      "userId": "usr_biswajit",
+      "month": "Mar",
+      "year": 2026,
+      "units": 210,
+      "amount": 1050,
+      "status": "Paid"
+    }
+  ]
+}
