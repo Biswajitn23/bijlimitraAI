@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
     View,
     Text,
@@ -2867,100 +2867,665 @@ const dashStyles = StyleSheet.create({
 
 // -------------------- ASSISTANT SCREEN --------------------
 
+// ==================== BIJLI AI ASSISTANT ====================
+
+const SUGGESTED_QUESTIONS_DATA = [
+    {
+        id: 'q_bill_summary',
+        category: 'bill',
+        icon: 'receipt-outline',
+        en: 'Summarize my current bill and due date',
+        hi: 'मेरे वर्तमान बिल और देय तिथि का सारांश बताएं',
+        od: 'ମୋର ବର୍ତ୍ତମାନର ବିଲ୍ ଏବଂ ଦେୟ ତାରିଖ ସଂକ୍ଷେପରେ କୁହନ୍ତୁ',
+    },
+    {
+        id: 'q_charges',
+        category: 'tariff',
+        icon: 'calculator-outline',
+        en: 'What are Fixed Charges, FPPCA & Electricity Duty in my bill?',
+        hi: 'मेरे बिल में फिक्स्ड चार्ज, FPPCA और इलेक्ट्रिसिटी ड्यूटी क्या हैं?',
+        od: 'ମୋ ବିଲ୍‌ରେ ଫିକ୍ସଡ୍ ଚାର୍ଜ, FPPCA ଏବଂ ଇଲେକ୍ଟ୍ରିସିଟି ଡ୍ୟୁଟି କ’ଣ?',
+    },
+    {
+        id: 'q_slabs',
+        category: 'tariff',
+        icon: 'layers-outline',
+        en: 'How do telescopic tariff slabs work in Odisha (TPCODL)?',
+        hi: 'ओडिशा (TPCODL) में टेलीस्कोपिक टैरिफ स्लैब कैसे काम करते हैं?',
+        od: 'ଓଡ଼ିଶା (TPCODL) ରେ ଟେଲିସ୍କୋପିକ୍ ଟାରିଫ୍ ସ୍ଲାବ୍ କିପରି କାମ କରେ?',
+    },
+    {
+        id: 'q_appliances',
+        category: 'consumption',
+        icon: 'flash-outline',
+        en: 'Which home appliances consume the most electricity?',
+        hi: 'घर में कौन सा उपकरण सबसे ज्यादा बिजली खपत करता है?',
+        od: 'ଘରେ କେଉଁ ଉପକରଣ ସବୁଠାରୁ ଅଧିକ ବିଦ୍ୟୁତ୍ ଖର୍ଚ୍ଚ କରେ?',
+    },
+    {
+        id: 'q_why_high',
+        category: 'bill',
+        icon: 'trending-up-outline',
+        en: 'Why is my bill higher this month?',
+        hi: 'इस महीने मेरा बिल ज्यादा क्यों है?',
+        od: 'ଏହି ମାସରେ ମୋ ବିଲ୍ ଅଧିକ କାହିଁକି?',
+    },
+    {
+        id: 'q_save_tips',
+        category: 'savings',
+        icon: 'leaf-outline',
+        en: 'Give me 3 practical tips to reduce this month\'s bill under ₹2,000',
+        hi: 'इस महीने का बिल ₹2,000 से कम रखने के लिए 3 व्यावहारिक सुझाव दें',
+        od: 'ଏହି ମାସର ବିଲ୍ ₹୨,୦୦୦ ରୁ କମ୍ ରଖିବା ପାଇଁ ୩ଟି ସହଜ ଉପାୟ ଦିଅନ୍ତୁ',
+    },
+    {
+        id: 'q_rebate',
+        category: 'bill',
+        icon: 'cash-outline',
+        en: 'Is there any rebate for paying my bill early online?',
+        hi: 'समय पर ऑनलाइन बिल भुगतान पर क्या कोई छूट या रिबेट मिलती है?',
+        od: 'ସମୟ ପୂର୍ବରୁ ଅନଲାଇନ୍ ବିଲ୍ ଦେଲେ କୌଣସି ରିହାତି ମିଳେ କି?',
+    },
+    {
+        id: 'q_solar',
+        category: 'savings',
+        icon: 'sunny-outline',
+        en: 'How can rooftop solar save on my electricity bill?',
+        hi: 'रूफटॉप सोलर से मेरा बिजली बिल कैसे कम हो सकता है?',
+        od: 'ରୁଫଟପ୍ ସୋଲାର ମାଧ୍ୟମରେ ବିଦ୍ୟୁତ୍ ବିଲ୍ କିପରି କମିପାରିବ?',
+    },
+];
+
+function getBijliAiKnowledgeReply(query, language) {
+    const q = (query || '').toLowerCase().trim();
+
+    // 1. Bill Summary & Due Date
+    if (
+        q.includes('summary') ||
+        q.includes('current bill') ||
+        q.includes('due date') ||
+        q.includes('due') ||
+        q.includes('bill amount') ||
+        q.includes('kete bill') ||
+        q.includes('kitna bill') ||
+        q.includes('सारांश') ||
+        q.includes('देय तिथि') ||
+        q.includes('ସଂକ୍ଷେପ') ||
+        q.includes('ଦେୟ ତାରିଖ')
+    ) {
+        if (language === 'Hindi') {
+            return `⚡ **अक्टूबर 2026 बिल सारांश (TPCODL)**\n\n• **कुल देय राशि:** ₹2,480.00\n• **खपत:** 312 kWh (घरेलू LT-Domestic)\n• **अंतिम देय तिथि:** 15 नवंबर 2026\n• **उपभोक्ता संख्या:** 0418 9204 1120\n• **स्वीकृत लोड:** 2.00 kW\n\n💡 **त्वरित बचत:** 15 नवंबर से पहले UPI / नेट बैंकिंग से भुगतान करने पर ₹25.00 की प्रॉम्प्ट पेमेंट रिबेट (Rebate) स्वतः लागू होगी!`;
+        }
+        if (language === 'Odia') {
+            return `⚡ **ଅକ୍ଟୋବର ୨୦୨୬ ବିଲ୍ ବିବରଣୀ (TPCODL)**\n\n• **ମୋଟ ଦେୟ:** ₹୨,୪୮୦.୦୦\n• **ବ୍ୟବହୃତ ୟୁନିଟ୍:** ୩୧୨ kWh (ଘରୋଇ LT-Domestic)\n• **ଦେୟ ଶେଷ ତାରିଖ:** ୧୫ ନଭେମ୍ବର ୨୦୨୬\n• **ଗ୍ରାହକ ନମ୍ବର:** 0418 9204 1120\n• **ସଂଯୁକ୍ତ ଲୋଡ୍:** ୨.୦୦ kW\n\n💡 **ସଞ୍ଚୟ ଟିପ୍:** ୧୫ ନଭେମ୍ବର ପୂର୍ବରୁ ଅନଲାଇନ୍ ମାଧ୍ୟମରେ ଦେୟ ଦେଲେ ଆପଣଙ୍କୁ ₹୨୫.୦୦ ତୁରନ୍ତ ରିହାତି (Rebate) ମିଳିବ!`;
+        }
+        return `⚡ **October 2026 Bill Summary (TPCODL)**\n\n• **Total Amount Due:** ₹2,480.00\n• **Units Consumed:** 312 kWh (LT-Domestic)\n• **Due Date:** 15 November 2026\n• **Consumer No:** 0418 9204 1120\n• **Sanctioned Load:** 2.00 kW\n\n💡 **Early Payment Bonus:** Pay before 15 Nov via UPI/online banking to get an instant **₹25.00 Prompt Payment Rebate**!`;
+    }
+
+    // 2. Explain Charges (Fixed Charge, FPPCA, Duty, Meter Rent)
+    if (
+        q.includes('charge') ||
+        q.includes('fixed') ||
+        q.includes('fppca') ||
+        q.includes('duty') ||
+        q.includes('शुल्क') ||
+        q.includes('फिक्स्ड') ||
+        q.includes('ଶୁଳ୍କ') ||
+        q.includes('ଫିକ୍ସଡ୍')
+    ) {
+        if (language === 'Hindi') {
+            return `🧾 **बिजली बिल के सभी शुल्कों का स्पष्टीकरण:**\n\n1. **फिक्स्ड चार्ज (₹80.00):** आपके 2 kW स्वीकृत लोड पर ₹40/kW। यह ट्रांसफार्मर, केबल और 24x7 बिजली ग्रिड रखरखाव का स्थायी शुल्क है (चाहे शून्य यूनिट खर्च हो)।\n2. **एनर्जी चार्ज (₹1,439.80):** 312 यूनिट्स की स्लैब दरों के अनुसार वास्तविक खपत का शुल्क।\n3. **FPPCA (₹93.60):** ईंधन व बिजली खरीद मूल्य समायोजन (कोयला/उत्पादन लागत के आधार पर OERC द्वारा निर्धारित)।\n4. **इलेक्ट्रिसिटी ड्यूटी (₹71.99):** राज्य सरकार का 5% वैधानिक कर।\n5. **मीटर किराया (₹40.00):** डिजिटल स्मार्ट मीटर का मासिक किराया।\n6. **ऑनलाइन छूट (-₹25.00):** समय पर डिजिटल भुगतान पर कटौती।`;
+        }
+        if (language === 'Odia') {
+            return `🧾 **ବିଦ୍ୟୁତ୍ ବିଲ୍ ଶୁଳ୍କର ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ:**\n\n୧. **ଫିକ୍ସଡ୍ ଚାର୍ଜ (₹୮୦.୦୦):** ଆପଣଙ୍କ ୨ kW ସଂଯୁକ୍ତ ଲୋଡ୍ ପାଇଁ ₹୪୦/kW। ବିଦ୍ୟୁତ୍ ଗ୍ରୀଡ୍ ଓ ଟ୍ରାନ୍ସଫର୍ମର ରକ୍ଷଣାବେକ୍ଷଣ ପାଇଁ ଏହା ବାଧ୍ୟତାମୂଳକ ସ୍ଥିର ଶୁଳ୍କ।\n୨. **ଏନର୍ଜି ଚାର୍ଜ (₹୧,୪୩୯.୮୦):** ବ୍ୟବହୃତ ୩୧୨ ୟୁନିଟ୍‌ର ସ୍ଲାବ୍ ଦର ଅନୁଯାୟୀ ମୂଲ୍ୟ।\n୩. **FPPCA (₹୯୩.୬୦):** ଇନ୍ଧନ ଓ ବିଦ୍ୟୁତ୍ କ୍ରୟ ମୂଲ୍ୟ ସମନ୍ୱୟ ଶୁଳ୍କ (OERC ନିୟମାନୁସାରେ)।\n୪. **ଇଲେକ୍ଟ୍ରିସିଟି ଡ୍ୟୁଟି (₹୭୧.୯୯):** ରାଜ୍ୟ ସରକାରଙ୍କ ୫% କର।\n୫. **ମିଟର ଭଡ଼ା (₹୪୦.୦୦):** ଡିଜିଟାଲ୍ ସ୍ମାର୍ଟ ମିଟର ସେବା ଶୁଳ୍କ।\n୬. **ରିହାତି (-₹୨୫.୦୦):** ସମୟ ପୂର୍ବରୁ ଅନଲାଇନ୍ ପୈଠ କଲେ ସଞ୍ଚୟ।`;
+        }
+        return `🧾 **Itemized Explanation of Your Bill Charges:**\n\n1. **Fixed Charges (₹80.00):** ₹40/kW on your 2 kW load. Guarantees grid capacity and transformer maintenance round-the-clock.\n2. **Energy Charges (₹1,439.80):** The actual cost of 312 units computed through telescopic domestic tiers.\n3. **FPPCA (₹93.60):** Fuel & Power Purchase Cost Adjustment governed by regulatory fuel prices.\n4. **Electricity Duty (₹71.99):** Odisha State Government statutory tax (5%).\n5. **Meter Rent (₹40.00):** Monthly testing and digital smart meter charge.\n6. **Prompt Payment Rebate (-₹25.00):** Instant reward for paying digitally before due date.`;
+    }
+
+    // 3. Tariff Slabs & Telescopic Rates
+    if (
+        q.includes('slab') ||
+        q.includes('tariff') ||
+        q.includes('telescopic') ||
+        q.includes('rate') ||
+        q.includes('स्लैब') ||
+        q.includes('टैरिफ') ||
+        q.includes('ଦର') ||
+        q.includes('ସ୍ଲାବ୍')
+    ) {
+        if (language === 'Hindi') {
+            return `📊 **ओडिशा (TPCODL) घरेलू टेलीस्कोपिक टैरिफ स्लैब:**\n\n• **स्लैब 1 (0 – 50 यूनिट):** ₹3.20 / यूनिट → ₹160.00\n• **स्लैब 2 (51 – 200 यूनिट):** ₹4.50 / यूनिट → ₹675.00\n• **स्लैब 3 (201 – 400 यूनिट):** ₹5.40 / यूनिट → आपकी बाकी 112 यूनिट्स ₹5.40 पर (₹604.80)\n• **स्लैब 4 (> 400 यूनिट):** ₹6.20 / यूनिट\n\n🔹 *टेलीस्कोपिक लाभ:* कुल खपत बढ़ने पर भी पहले 200 यूनिट सस्ती दरों पर ही बिल होते हैं।`;
+        }
+        if (language === 'Odia') {
+            return `📊 **ଓଡ଼ିଶା (TPCODL) ଘରୋଇ ଟେଲିସ୍କୋପିକ୍ ଟାରିଫ୍ ସ୍ଲାବ୍:**\n\n• **ସ୍ଲାବ୍ ୧ (୦ – ୫୦ ୟୁନିଟ୍):** ₹୩.୨୦ / ୟୁନିଟ୍ → ₹୧୬୦.୦୦\n• **ସ୍ଲାବ୍ ୨ (୫୧ – ୨୦୦ ୟୁନିଟ୍):** ₹୪.୫୦ / ୟୁନିଟ୍ → ₹୬୭୫.୦୦\n• **ସ୍ଲାବ୍ ୩ (୨୦୧ – ୪୦୦ ୟୁନିଟ୍):** ₹୫.୪୦ / ୟୁନିଟ୍ → ଆପଣଙ୍କ ବଳକା ୧୧୨ ୟୁନିଟ୍ ଏହି ସ୍ଲାବ୍‌ରେ (₹୬୦୪.୮୦)\n• **ସ୍ଲାବ୍ ୪ (> ୪୦୦ ୟୁନିଟ୍):** ₹୬.୨୦ / ୟୁନିଟ୍\n\n🔹 *ଟେଲିସ୍କୋପିକ୍ ସୁବିଧା:* ବ୍ୟବହାର ବଢ଼ିଲେ ମଧ୍ୟ ପ୍ରଥମ ୨୦୦ ୟୁନିଟ୍ ସବୁବେଳେ କମ୍ ଦରରେ ହିସାବ କରାଯାଏ।`;
+        }
+        return `📊 **Odisha (TPCODL) Domestic Telescopic Tariff Slabs:**\n\n• **Tier 1 (0 – 50 units):** ₹3.20 / unit → ₹160.00\n• **Tier 2 (51 – 200 units):** ₹4.50 / unit → ₹675.00\n• **Tier 3 (201 – 400 units):** ₹5.40 / unit → Your remaining 112 units (₹604.80)\n• **Tier 4 (> 400 units):** ₹6.20 / unit\n\n🔹 *Why Telescopic?* Lower blocks always remain at subsidized rates. Staying under 300 units avoids crossing into the peak billing thresholds.`;
+    }
+
+    // 4. Appliance Usage & Consumption Breakdown
+    if (
+        q.includes('appliance') ||
+        q.includes('ac') ||
+        q.includes('fridge') ||
+        q.includes('geyser') ||
+        q.includes('consumption') ||
+        q.includes('उपकरण') ||
+        q.includes('खपत') ||
+        q.includes('ଉପକରଣ') ||
+        q.includes('ବ୍ୟବହାର')
+    ) {
+        if (language === 'Hindi') {
+            return `🔌 **आपके घर के उपकरणों का अनुमानित बिजली विश्लेषण (312 kWh):**\n\n1. ❄️ **एयर कंडीशनर (AC):** 42% (131 kWh · ~₹707)\n2. 🧊 **रेफ्रिजरेटर (24x7):** 22% (68 kWh · ~₹370)\n3. 🚿 **गीज़र / वाटर हीटर:** 14% (44 kWh · ~₹236)\n4. 💡 **लाइटिंग और पंखे:** 12% (37 kWh · ~₹202)\n5. 📺 **टीवी, वाईफाई व अन्य उपकरण:** 10% (32 kWh · ~₹165)\n\n🎯 *मुख्य सुझाव:* एसी का तापमान 18°C की जगह 24°C रखने से अकेले ₹350/माह बच सकते हैं!`;
+        }
+        if (language === 'Odia') {
+            return `🔌 **ଆପଣଙ୍କ ଘରର ଉପକରଣୱାରୀ ବିଦ୍ୟୁତ୍ ବ୍ୟବହାର (୩୧୨ kWh):**\n\n୧. ❄️ **ଏୟାର କଣ୍ଡିସନର (AC):** ୪୨% (୧୩୧ kWh · ~₹୭୦୭)\n୨. 🧊 **ରେଫ୍ରିଜରେଟର (୨୪x୭):** ୨୨% (୬୮ kWh · ~₹୩୭୦)\n୩. 🚿 **ଗିଜର / ହିଟର:** ୧୪% (୪୪ kWh · ~₹୨୩୬)\n୪. 💡 **ପଙ୍ଖା ଓ ଆଲୋକ:** ୧୨% (୩୭ kWh · ~₹୨୦୨)\n୫. 📺 **ଟିଭି ଓ ଅନ୍ୟାନ୍ୟ ସାମଗ୍ରୀ:** ୧୦% (୩୨ kWh · ~₹୧୬୫)\n\n🎯 *ସଞ୍ଚୟ ଟିପ୍:* ଏସିକୁ ୧୮°C ବଦଳରେ ୨୪°C ରେ ଚଲାଇଲେ ମାସିକ ପ୍ରାୟ ₹୩୫୦ ବଞ୍ଚିପାରିବ!`;
+        }
+        return `🔌 **Appliance-Wise Power Consumption Breakdown (312 kWh):**\n\n1. ❄️ **Air Conditioner:** 42% (131 kWh · ~₹707/mo)\n2. 🧊 **Refrigerator (24x7):** 22% (68 kWh · ~₹370/mo)\n3. 🚿 **Water Heater / Geyser:** 14% (44 kWh · ~₹236/mo)\n4. 💡 **Ceiling Fans & Lighting:** 12% (37 kWh · ~₹202/mo)\n5. 📺 **Smart TV & Standby Devices:** 10% (32 kWh · ~₹165/mo)\n\n🎯 *Top Action:* Setting your AC thermostat to 24°C saves up to 36% compressor power without sacrificing comfort!`;
+    }
+
+    // 5. Why is bill higher / comparison
+    if (
+        q.includes('higher') ||
+        q.includes('increase') ||
+        q.includes('why') ||
+        q.includes('ज्यादा') ||
+        q.includes('अधिक') ||
+        q.includes('କାହିଁକି') ||
+        q.includes('ଅଧିକ')
+    ) {
+        if (language === 'Hindi') {
+            return `📈 **बिल अधिक आने के मुख्य कारण और विश्लेषण:**\n\n• **स्लैब 3 में प्रवेश:** 200 यूनिट से ऊपर जाने पर बची 112 यूनिट ₹5.40/यूनिट पर बिल हुईं।\n• **कूलिंग लोड:** अक्टूबर में तापमान अधिक रहने के कारण एसी और पंखों का निरंतर उपयोग हुआ।\n• **सकारात्मक रुझान:** अच्छी बात यह है कि सितंबर (345 kWh) की तुलना में अक्टूबर में आपकी खपत 33 यूनिट (9.5%) घटी है, जिससे आपने ₹178 की बचत की है!`;
+        }
+        if (language === 'Odia') {
+            return `📈 **ବିଲ୍ ଅଧିକ ଆସିବାର ମୁଖ୍ୟ କାରଣ ଓ ବିଶ୍ଳେଷଣ:**\n\n• **ସ୍ଲାବ୍ ୩ ରେ ପ୍ରବେଶ:** ୨୦୦ ୟୁନିଟ୍ ପାର୍ ହେବା ଯୋଗୁଁ ଅବଶିଷ୍ଟ ୧୧୨ ୟୁନିଟ୍ ଉଚ୍ଚ ₹୫.୪୦ ଦରରେ ହିସାବ ହୋଇଛି।\n• **ଏସି ଓ ପଙ୍ଖା ବ୍ୟବହାର:** ଅକ୍ଟୋବରରେ ଗରମ କାରଣରୁ ଏସି ଅଧିକ ସମୟ ଚାଲିଥିଲା।\n• **ଆଶ୍ୱସ୍ତିର ଖବର:** ସେପ୍ଟେମ୍ବର (୩୪୫ kWh) ତୁଳନାରେ ଅକ୍ଟୋବରରେ ଆପଣଙ୍କ ୟୁନିଟ୍ ୩୩ kWh କମିଛି ଏବଂ ₹୧୭୮ ସଞ୍ଚୟ ହୋଇଛି!`;
+        }
+        return `📈 **Why Your Bill Fluctuates & Current Trends:**\n\n• **Tier 3 Slab Progression:** Crossing 200 units billed your top 112 units at the higher ₹5.40/unit tier.\n• **AC & Cooling Hours:** High ambient afternoon temperatures required longer AC runtimes (42% of total power).\n• **Good Progress:** Compared to September (345 kWh), your October consumption fell by 33 kWh (9.5%), saving you ₹178!`;
+    }
+
+    // 6. Energy Saving Tips & Target < ₹2,000
+    if (
+        q.includes('save') ||
+        q.includes('reduce') ||
+        q.includes('tips') ||
+        q.includes('2000') ||
+        q.includes('कम') ||
+        q.includes('बचत') ||
+        q.includes('ସଞ୍ଚୟ') ||
+        q.includes('କମାଇବି')
+    ) {
+        if (language === 'Hindi') {
+            return `🌿 **बिल ₹2,000 से कम करने के 4 अचूक उपाय:**\n\n1. **एसी 24°C पर चलाएं:** तापमान 18°C से 24°C करने पर 36% तक बिजली बचती है (मासिक बचत: ₹350–₹450)।\n2. **स्टैंडबाय स्विच बंद करें:** टीवी, सेट-टॉप बॉक्स और चार्जर का मेन प्लग बंद रखें (मासिक बचत: ~₹120)।\n3. **स्लैब 2 लक्ष्य (<200 यूनिट):** केवल 35-40 यूनिट घटाकर आप ₹5.40 वाली तीसरी स्लैब से पूरी तरह बच सकते हैं!\n4. **समय पर ऑनलाइन भुगतान:** ₹25 की तत्काल रिबेट हासिल करें।`;
+        }
+        if (language === 'Odia') {
+            return `🌿 **ବିଲ୍ ₹୨,୦୦୦ ରୁ କମ୍ ରଖିବା ପାଇଁ ୪ଟି ସହଜ ଉପାୟ:**\n\n୧. **ଏସିକୁ ୨୪°C ରେ ଚଲାନ୍ତୁ:** ୧୮°C ବଦଳରେ ୨୪°C ରେ ଚଲାଇଲେ ୩୬% ବିଜୁଳି ସଞ୍ଚୟ ହୁଏ (ମାସିକ ସଞ୍ଚୟ: ₹୩୫୦–₹୪୫୦)।\n୨. **ଷ୍ଟାଣ୍ଡବାଏ ସୁଇଚ୍ ବନ୍ଦ ରଖନ୍ତୁ:** ଟିଭି, ସେଟ୍-ଟପ୍ ବକ୍ସ ଓ ଚାର୍ଜରର ମୁଖ୍ୟ ସୁଇଚ୍ ବନ୍ଦ କରନ୍ତୁ (ମାସିକ ସଞ୍ଚୟ: ~₹୧୨୦)।\n୩. **୨୦୦ ୟୁନିଟ୍ ଲକ୍ଷ୍ୟ:** ୩୫-୪୦ ୟୁନିଟ୍ କମାଇଲେ ଆପଣ ଉଚ୍ଚ ₹୫.୪୦ ସ୍ଲାବ୍‌ରୁ ସମ୍ପୂର୍ଣ୍ଣ ବଞ୍ଚିପାରିବେ।\n୪. **ସମୟ ପୂର୍ବରୁ ଅନଲାଇନ୍ ଦେୟ:** ₹୨୫ ତୁରନ୍ତ ରିହାତି ପାଆନ୍ତୁ।`;
+        }
+        return `🌿 **4 Proven Steps to Bring Your Bill Under ₹2,000:**\n\n1. **Optimal AC Setpoint (24°C):** Each degree increase above 18°C saves ~6% energy (Savings: ₹350–₹450/mo).\n2. **Eliminate Vampire Draw:** Turn off main switches for TVs, game consoles, and chargers (Savings: ~₹120/mo).\n3. **Target Slab 2 (<200 units):** Cutting 35–40 units eliminates the ₹5.40 tier completely!\n4. **Timely Digital Rebate:** Earn ₹25 instant rebate on every timely online payment.`;
+    }
+
+    // 7. Rebate & Online Payment
+    if (
+        q.includes('rebate') ||
+        q.includes('discount') ||
+        q.includes('online') ||
+        q.includes('छूट') ||
+        q.includes('रिबेट') ||
+        q.includes('ରିହାତି')
+    ) {
+        if (language === 'Hindi') {
+            return `💰 **TPCODL त्वरित भुगतान छूट (Rebate):**\n\n• यदि आप 15 नवंबर 2026 से पहले UPI, नेट बैंकिंग या TPCODL पोर्टल से भुगतान करते हैं, तो आपको **₹25.00 की त्वरित छूट** प्राप्त होगी।\n• यह छूट आपके खाते में तुरंत क्रेडिट हो जाती है और बिल रसीद में प्रदर्शित होती है।`;
+        }
+        if (language === 'Odia') {
+            return `💰 **TPCODL ଶୀଘ୍ର ପୈଠ ରିହାତି (Rebate):**\n\n• ୧୫ ନଭେମ୍ବର ୨୦୨୬ ପୂର୍ବରୁ UPI କିମ୍ବା TPCODL ପୋର୍ଟାଲ୍ ମାଧ୍ୟମରେ ଅନଲାଇନ୍ ପେମେଣ୍ଟ କଲେ ଆପଣଙ୍କୁ **₹୨୫.୦୦ ରିହାତି** ମିଳିବ।\n• ଏହି ରିହାତି ଆପଣଙ୍କ ରସିଦରେ ତୁରନ୍ତ ଯୋଡ଼ା ଯାଇଥାଏ।`;
+        }
+        return `💰 **TPCODL Prompt Payment Rebate:**\n\n• You are eligible for an instant **₹25.00 rebate** by settling your invoice online before the due date (15 November 2026).\n• Accepted payment modes: UPI (Google Pay / PhonePe / Paytm), Net Banking, and the official TPCODL Connect app.`;
+    }
+
+    // 8. Solar Rooftop / PM Surya Ghar
+    if (
+        q.includes('solar') ||
+        q.includes('rooftop') ||
+        q.includes('सोलर') ||
+        q.includes('ସୌର') ||
+        q.includes('ସୋଲାର')
+    ) {
+        if (language === 'Hindi') {
+            return `☀️ **रूफटॉप सोलर एवं पीएम सूर्य घर योजना:**\n\n• 2 kW सोलर सिस्टम लगाने पर केंद्र सरकार से **₹60,000 से ₹78,000 तक की प्रत्यक्ष सब्सिडी** मिलती है।\n• नेट-मीटरिंग के जरिए आपका मासिक बिजली बिल 70% से 90% तक कम हो सकता है।\n• अतिरिक्त उत्पन्न बिजली TPCODL ग्रिड में वापस चली जाती है और आपके बिल में क्रेडिट होती है।`;
+        }
+        if (language === 'Odia') {
+            return `☀️ **ରୁଫଟପ୍ ସୋଲାର ଓ ପିଏମ୍ ସୂର୍ଯ୍ୟ ଘର ମୁକ୍ତ ବିଜୁଳି ଯୋଜନା:**\n\n• ୨ kW ରୁଫଟପ୍ ସୋଲାର ସିଷ୍ଟମ୍ ଲଗାଇଲେ କେନ୍ଦ୍ର ସରକାରଙ୍କ ତରଫରୁ **₹୭୮,୦୦୦ ପର୍ଯ୍ୟନ୍ତ ସବସିଡି** ମିଳିଥାଏ।\n• ନେଟ୍-ମିଟରିଂ ଦ୍ୱାରା ଆପଣଙ୍କ ବିଦ୍ୟୁତ୍ ବିଲ୍ ୭୦%-୯୦% ପର୍ଯ୍ୟନ୍ତ କମିପାରିବ।\n• ଅତିରିକ୍ତ ଉତ୍ପାଦିତ ବିଜୁଳି TPCODL ଗ୍ରିଡ୍‌କୁ ଯାଇ ଆପଣଙ୍କ ବିଲ୍‌ରେ କ୍ରେଡିଟ୍ ହୁଏ।`;
+        }
+        return `☀️ **Rooftop Solar & PM Surya Ghar Scheme:**\n\n• Installing a 2 kW grid-tied rooftop solar system offers up to **₹78,000 direct subsidy** under PM Surya Ghar Muft Bijli Yojana.\n• Net-metering can slash your domestic electricity bill by 70% to 90%.\n• Surplus generation during sunny hours is exported back to the TPCODL grid and credited on your bill.`;
+    }
+
+    // Default Fallback
+    if (language === 'Hindi') {
+        return `⚡ **बिजलीमित्र AI सहायक:**\n\nमैं आपके बिजली बिल, टैरिफ दरों, उपकरण खपत और बचत से जुड़े सभी सवालों में मदद कर सकता हूँ।\n\n• **उपभोक्ता संख्या:** 0418 9204 1120 (TPCODL)\n• **वर्तमान बकाया:** ₹2,480.00 (अंतिम तिथि: 15 नवंबर 2026)\n• **हेल्पलाइन:** 1912 (24x7 टोल-फ्री)\n\nआप दिए गए सुझावों में से चुन सकते हैं या अपनी भाषा में कोई भी प्रश्न पूछ सकते हैं।`;
+    }
+    if (language === 'Odia') {
+        return `⚡ **ବିଜୁଳିମିତ୍ର AI ସହାୟକ:**\n\nମୁଁ ଆପଣଙ୍କ ବିଦ୍ୟୁତ୍ ବିଲ୍, ଟାରିଫ୍ ଦର, ଉପକରଣ ବ୍ୟବହାର ଓ ସଞ୍ଚୟ ସମ୍ବନ୍ଧୀୟ ପ୍ରଶ୍ନରେ ସାହାଯ୍ୟ କରିବାକୁ ପ୍ରସ୍ତୁତ।\n\n• **ଗ୍ରାହକ ନମ୍ବର:** 0418 9204 1120 (TPCODL)\n• **ବର୍ତ୍ତମାନର ଦେୟ:** ₹୨,୪୮୦.୦୦ (ଶେଷ ତାରିଖ: ୧୫ ନଭେମ୍ବର ୨୦୨୬)\n• **ହେଲ୍ପଲାଇନ୍:** 1912 (24x7 ଟୋଲ୍-ଫ୍ରି)\n\nଆପଣ ପ୍ରସ୍ତାବିତ ପ୍ରଶ୍ନ ବାଛିପାରିବେ କିମ୍ବା ନିଜ ଭାଷାରେ ଯେକୌଣସି ପ୍ରଶ୍ନ ପଚାରିପାରିବେ।`;
+    }
+    return `⚡ **BijliMitra AI Assistant:**\n\nI can help you understand your electricity bill, explain tariff charges, analyze appliance usage, and recommend energy savings.\n\n• **Account No:** 0418 9204 1120 (TPCODL)\n• **Current Due:** ₹2,480.00 by 15 Nov 2026\n• **24x7 Helpline:** 1912 (Toll-Free)\n\nTap any suggested question below or type your inquiry in English, Hindi, or Odia!`;
+}
+
 export function AssistantScreen() {
-    const { language, t } = useLanguage();
+    const { language, setLanguage, t } = useLanguage();
     const [message, setMessage] = useState('');
-    const [messages, setMessages] = useState([]);
+    const [isTyping, setIsTyping] = useState(false);
+    const [activeCategory, setActiveCategory] = useState('all');
+    const [feedbackState, setFeedbackState] = useState({});
+    const scrollViewRef = useRef(null);
 
-    const questions = [
-        t('questionHigherBill'),
-        t('questionTariff'),
-        t('questionSave'),
-        t('questionFixedCharge'),
-    ];
-
-    const send = () => {
-        if (!message.trim()) return;
-
-        const userMessage = message.trim();
-
-        setMessages((previous) => [
-            ...previous,
-            { from: 'user', text: userMessage },
-            { from: 'ai', text: t('assistantPreview') },
-        ]);
-
-        setMessage('');
+    const getTimeString = () => {
+        const d = new Date();
+        const hours = d.getHours();
+        const minutes = d.getMinutes().toString().padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        const formattedHour = (hours % 12 || 12).toString().padStart(2, '0');
+        return `${formattedHour}:${minutes} ${ampm}`;
     };
 
-    const displayLanguage =
-        language === 'Hindi' ? 'हिन्दी' :
-            language === 'Odia' ? 'ଓଡ଼ିଆ' : 'English';
+    const initialWelcomeMessage = {
+        id: 'msg_welcome',
+        from: 'ai',
+        text: t('assistantGreeting'),
+        time: getTimeString(),
+    };
+
+    const [messages, setMessages] = useState([initialWelcomeMessage]);
+
+    const categories = [
+        { key: 'all', label: t('suggestedCategoryAll'), icon: 'apps-outline' },
+        { key: 'bill', label: t('suggestedCategoryBill'), icon: 'receipt-outline' },
+        { key: 'tariff', label: t('suggestedCategoryTariff'), icon: 'calculator-outline' },
+        { key: 'consumption', label: t('suggestedCategoryConsumption'), icon: 'flash-outline' },
+        { key: 'savings', label: t('suggestedCategorySavings'), icon: 'leaf-outline' },
+    ];
+
+    const filteredQuestions = SUGGESTED_QUESTIONS_DATA.filter((item) => {
+        if (activeCategory === 'all') return true;
+        return item.category === activeCategory;
+    });
+
+    const getQuestionText = (item) => {
+        if (language === 'Hindi') return item.hi;
+        if (language === 'Odia') return item.od;
+        return item.en;
+    };
+
+    const sendMessageText = (textToSend) => {
+        const text = (textToSend || message).trim();
+        if (!text || isTyping) return;
+
+        const userMsg = {
+            id: `msg_${Date.now()}`,
+            from: 'user',
+            text,
+            time: getTimeString(),
+        };
+
+        setMessages((prev) => [...prev, userMsg]);
+        setMessage('');
+        setIsTyping(true);
+
+        setTimeout(() => {
+            if (scrollViewRef.current) {
+                scrollViewRef.current.scrollToEnd({ animated: true });
+            }
+        }, 100);
+
+        setTimeout(() => {
+            const aiAnswerText = getBijliAiKnowledgeReply(text, language);
+            const aiMsg = {
+                id: `msg_${Date.now() + 1}`,
+                from: 'ai',
+                text: aiAnswerText,
+                time: getTimeString(),
+            };
+
+            setMessages((prev) => [...prev, aiMsg]);
+            setIsTyping(false);
+
+            setTimeout(() => {
+                if (scrollViewRef.current) {
+                    scrollViewRef.current.scrollToEnd({ animated: true });
+                }
+            }, 150);
+        }, 550);
+    };
+
+    const handleClearChat = () => {
+        Alert.alert(
+            t('clearChat'),
+            t('clearChatConfirm'),
+            [
+                { text: t('cancel'), style: 'cancel' },
+                {
+                    text: t('clearChat'),
+                    style: 'destructive',
+                    onPress: () => {
+                        setMessages([
+                            {
+                                id: `msg_welcome_${Date.now()}`,
+                                from: 'ai',
+                                text: t('assistantGreeting'),
+                                time: getTimeString(),
+                            },
+                        ]);
+                        Alert.alert(t('chatCleared'));
+                    },
+                },
+            ]
+        );
+    };
+
+    const handleShareChat = async () => {
+        try {
+            const conversation = messages
+                .map((m) => `${m.from === 'user' ? '👤 You' : '⚡ Bijli AI'} [${m.time}]:\n${m.text}`)
+                .join('\n\n---\n\n');
+
+            await Share.share({
+                title: 'BijliMitra AI Chat',
+                message: `⚡ BijliMitra AI Chat Transcript:\n\n${conversation}\n\nShared via BijliMitra AI`,
+            });
+        } catch {
+            // share cancelled or dismissed
+        }
+    };
+
+    const handleCopy = (text) => {
+        Alert.alert(t('copied'), text.slice(0, 180) + (text.length > 180 ? '...' : ''));
+    };
+
+    const handleFeedback = (msgId, isHelpful) => {
+        setFeedbackState((prev) => ({
+            ...prev,
+            [msgId]: isHelpful,
+        }));
+        Alert.alert(t('helpfulFeedback'));
+    };
 
     return (
         <SafeAreaView style={s.chatScreen} edges={['top']}>
-            <Header
-                title={t('assistant')}
-                subtitle={t('assistantSubtitle')}
-                icon="sparkles-outline"
-            />
+            {/* Top Bar with Title & Actions */}
+            <View style={s.chatHeaderRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <View style={s.chatHeaderAvatar}>
+                        <Ionicons name="sparkles" size={20} color="#fff" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                        <Text style={s.chatHeaderTitle} numberOfLines={1}>{t('assistant')}</Text>
+                        <Text style={s.chatHeaderSubtitle} numberOfLines={1}>{t('assistantSubtitle')}</Text>
+                    </View>
+                </View>
 
-            <View style={s.languageBanner}>
-                <Text style={s.bodyStrong}>{t('responseLanguage')}</Text>
-                <Text style={s.languageChoice}>{displayLanguage}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Pressable
+                        style={s.chatHeaderIconBtn}
+                        onPress={handleShareChat}
+                        hitSlop={8}
+                    >
+                        <Ionicons name="share-outline" size={19} color={colors.text} />
+                    </Pressable>
+                    <Pressable
+                        style={s.chatHeaderIconBtn}
+                        onPress={handleClearChat}
+                        hitSlop={8}
+                    >
+                        <Ionicons name="trash-outline" size={19} color={colors.primary} />
+                    </Pressable>
+                </View>
             </View>
 
+            {/* Language Switcher Bar */}
+            <View style={s.languageBanner}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="language-outline" size={16} color={colors.primary} />
+                    <Text style={s.bodyStrong}>{t('responseLanguage')}:</Text>
+                </View>
+
+                <View style={s.assistantLangRow}>
+                    {[
+                        { key: 'English', label: 'English' },
+                        { key: 'Hindi', label: 'हिन्दी' },
+                        { key: 'Odia', label: 'ଓଡ଼ିଆ' },
+                    ].map((item) => (
+                        <Pressable
+                            key={item.key}
+                            onPress={() => setLanguage(item.key)}
+                            style={[
+                                s.assistantLangPill,
+                                language === item.key && s.assistantLangPillActive,
+                            ]}
+                        >
+                            <Text
+                                style={[
+                                    s.assistantLangPillText,
+                                    language === item.key && s.assistantLangPillTextActive,
+                                ]}
+                            >
+                                {item.label}
+                            </Text>
+                        </Pressable>
+                    ))}
+                </View>
+            </View>
+
+            {/* Chat Messages Area */}
             <ScrollView
+                ref={scrollViewRef}
                 style={{ flex: 1 }}
                 contentContainerStyle={{
                     gap: 12,
                     paddingVertical: 14,
                     flexGrow: 1,
-                    justifyContent: 'center',
                 }}
+                showsVerticalScrollIndicator={false}
             >
-                <View style={[s.chatBubble, s.aiBubble]}>
-                    <Text style={s.chatText}>{t('assistantGreeting')}</Text>
+                {/* Consumer Account Pill */}
+                <View style={s.accountBadgeCenter}>
+                    <Ionicons name="shield-checkmark" size={13} color={colors.success} />
+                    <Text style={s.accountBadgeText}>
+                        {t('consumerNo')}: 0418 9204 1120 · TPCODL
+                    </Text>
                 </View>
 
-                {messages.map((m, i) => (
-                    <View
-                        key={i}
-                        style={[
-                            s.chatBubble,
-                            m.from === 'user' ? s.userBubble : s.aiBubble,
-                        ]}
-                    >
-                        <Text style={[s.chatText, m.from === 'user' && { color: '#fff' }]}>
-                            {m.text}
-                        </Text>
+                {messages.map((m) => {
+                    const isAi = m.from === 'ai';
+                    const feedback = feedbackState[m.id];
+
+                    return (
+                        <View
+                            key={m.id}
+                            style={[
+                                s.chatBubbleContainer,
+                                isAi ? { alignItems: 'flex-start' } : { alignItems: 'flex-end' },
+                            ]}
+                        >
+                            <View style={s.chatMetaRow}>
+                                <Text style={s.chatSenderName}>
+                                    {isAi ? '⚡ BijliMitra AI' : '👤 You'}
+                                </Text>
+                                <Text style={s.chatTimestamp}>{m.time}</Text>
+                            </View>
+
+                            <View
+                                style={[
+                                    s.chatBubble,
+                                    isAi ? s.aiBubble : s.userBubble,
+                                ]}
+                            >
+                                <Text style={[s.chatText, !isAi && { color: '#fff' }]}>
+                                    {m.text}
+                                </Text>
+
+                                {isAi && (
+                                    <View style={s.aiActionRow}>
+                                        <Pressable
+                                            style={s.aiActionBtn}
+                                            onPress={() => handleCopy(m.text)}
+                                        >
+                                            <Ionicons name="copy-outline" size={13} color={colors.muted} />
+                                            <Text style={s.aiActionBtnText}>{t('copy')}</Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={[
+                                                s.aiActionBtn,
+                                                feedback === true && s.aiActionBtnActive,
+                                            ]}
+                                            onPress={() => handleFeedback(m.id, true)}
+                                        >
+                                            <Ionicons
+                                                name={feedback === true ? 'thumbs-up' : 'thumbs-up-outline'}
+                                                size={13}
+                                                color={feedback === true ? colors.primary : colors.muted}
+                                            />
+                                            <Text
+                                                style={[
+                                                    s.aiActionBtnText,
+                                                    feedback === true && { color: colors.primary, fontWeight: '700' },
+                                                ]}
+                                            >
+                                                {t('helpful')}
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={[
+                                                s.aiActionBtn,
+                                                feedback === false && s.aiActionBtnActive,
+                                            ]}
+                                            onPress={() => handleFeedback(m.id, false)}
+                                        >
+                                            <Ionicons
+                                                name={feedback === false ? 'thumbs-down' : 'thumbs-down-outline'}
+                                                size={13}
+                                                color={feedback === false ? colors.primary : colors.muted}
+                                            />
+                                        </Pressable>
+
+                                        <Pressable
+                                            style={s.aiActionBtn}
+                                            onPress={() => Share.share({ message: m.text })}
+                                        >
+                                            <Ionicons name="share-outline" size={13} color={colors.muted} />
+                                        </Pressable>
+                                    </View>
+                                )}
+                            </View>
+                        </View>
+                    );
+                })}
+
+                {/* Typing Indicator */}
+                {isTyping && (
+                    <View style={[s.chatBubbleContainer, { alignItems: 'flex-start' }]}>
+                        <View style={s.chatMetaRow}>
+                            <Text style={s.chatSenderName}>⚡ BijliMitra AI</Text>
+                            <Text style={s.chatTimestamp}>{getTimeString()}</Text>
+                        </View>
+                        <View style={[s.chatBubble, s.aiBubble, s.typingIndicatorBox]}>
+                            <ActivityIndicator size="small" color={colors.primary} />
+                            <Text style={s.typingText}>{t('typing')}</Text>
+                        </View>
                     </View>
-                ))}
+                )}
 
-                <Text style={s.sectionTitle}>{t('suggestedQuestions')}</Text>
+                {/* Suggested Questions Section */}
+                <View style={{ marginTop: 14 }}>
+                    <View style={s.rowBetween}>
+                        <Text style={s.sectionTitle}>{t('suggestedQuestions')}</Text>
+                        <Text style={s.muted}>{t('quickReply')}</Text>
+                    </View>
 
-                {questions.map((q) => (
-                    <Pressable
-                        key={q}
-                        style={s.question}
-                        onPress={() => setMessage(q)}
+                    {/* Category Filter Chips */}
+                    <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        contentContainerStyle={{ gap: 8, paddingVertical: 8 }}
                     >
-                        <Text style={s.questionText}>{q}</Text>
-                        <Ionicons name="arrow-up" size={16} color={colors.primary} />
-                    </Pressable>
-                ))}
+                        {categories.map((cat) => (
+                            <Pressable
+                                key={cat.key}
+                                onPress={() => setActiveCategory(cat.key)}
+                                style={[
+                                    s.categoryChip,
+                                    activeCategory === cat.key && s.categoryChipActive,
+                                ]}
+                            >
+                                <Ionicons
+                                    name={cat.icon}
+                                    size={13}
+                                    color={activeCategory === cat.key ? '#fff' : colors.text}
+                                />
+                                <Text
+                                    style={[
+                                        s.categoryChipText,
+                                        activeCategory === cat.key && s.categoryChipTextActive,
+                                    ]}
+                                >
+                                    {cat.label}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </ScrollView>
+
+                    {/* Question Cards */}
+                    <View style={{ gap: 8, marginTop: 4 }}>
+                        {filteredQuestions.map((q) => {
+                            const qText = getQuestionText(q);
+                            return (
+                                <Pressable
+                                    key={q.id}
+                                    style={s.suggestedQuestionCard}
+                                    onPress={() => sendMessageText(qText)}
+                                >
+                                    <View style={s.suggestedQuestionIconBox}>
+                                        <Ionicons name={q.icon} size={16} color={colors.primary} />
+                                    </View>
+                                    <Text style={s.suggestedQuestionCardText}>{qText}</Text>
+                                    <View style={s.suggestedQuestionArrow}>
+                                        <Ionicons name="arrow-up" size={14} color={colors.primary} />
+                                    </View>
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                </View>
+
+                {/* Bottom Disclaimer */}
+                <Text style={s.aiDisclaimerText}>{t('aiDisclaimer')}</Text>
             </ScrollView>
 
+            {/* Message Composer */}
             <View style={s.composer}>
-                <TextInput
-                    value={message}
-                    onChangeText={setMessage}
-                    placeholder={t('askPlaceholder')}
-                    placeholderTextColor={colors.grey}
-                    style={s.input}
-                />
-                <Pressable onPress={send} style={s.sendButton}>
-                    <Ionicons name="send" color="#fff" size={18} />
+                <View style={s.inputWrapper}>
+                    <TextInput
+                        value={message}
+                        onChangeText={setMessage}
+                        placeholder={t('askPlaceholder')}
+                        placeholderTextColor={colors.grey}
+                        style={s.input}
+                        returnKeyType="send"
+                        onSubmitEditing={() => sendMessageText()}
+                    />
+                    {message.length > 0 && (
+                        <Pressable onPress={() => setMessage('')} hitSlop={8} style={{ padding: 4 }}>
+                            <Ionicons name="close-circle" size={17} color={colors.muted} />
+                        </Pressable>
+                    )}
+                </View>
+
+                <Pressable
+                    onPress={() => sendMessageText()}
+                    disabled={!message.trim() || isTyping}
+                    style={[
+                        s.sendButton,
+                        (!message.trim() || isTyping) && { backgroundColor: colors.muted, opacity: 0.6 },
+                    ]}
+                >
+                    <Ionicons name="send" color="#fff" size={17} />
                 </Pressable>
             </View>
         </SafeAreaView>
@@ -3390,24 +3955,121 @@ const s = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: 12,
+        padding: 10,
         backgroundColor: '#fff',
         borderRadius: 12,
+        marginBottom: 8,
+        borderWidth: 1,
+        borderColor: colors.border,
     },
     languageChoice: {
         color: colors.primary,
         fontWeight: '800',
         fontSize: 12,
     },
+    chatHeaderRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 10,
+    },
+    chatHeaderAvatar: {
+        width: 38,
+        height: 38,
+        borderRadius: 19,
+        backgroundColor: colors.primary,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    chatHeaderTitle: {
+        fontSize: 17,
+        fontWeight: '800',
+        color: colors.text,
+    },
+    chatHeaderSubtitle: {
+        fontSize: 11,
+        color: colors.muted,
+    },
+    chatHeaderIconBtn: {
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        backgroundColor: '#fff',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    assistantLangRow: {
+        flexDirection: 'row',
+        gap: 6,
+    },
+    assistantLangPill: {
+        paddingVertical: 5,
+        paddingHorizontal: 10,
+        borderRadius: 14,
+        backgroundColor: colors.surfaceAlt,
+    },
+    assistantLangPillActive: {
+        backgroundColor: colors.primary,
+    },
+    assistantLangPillText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: colors.muted,
+    },
+    assistantLangPillTextActive: {
+        color: '#fff',
+    },
+    accountBadgeCenter: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+        backgroundColor: colors.successSoft,
+        paddingVertical: 5,
+        paddingHorizontal: 12,
+        borderRadius: 20,
+        alignSelf: 'center',
+        marginBottom: 8,
+    },
+    accountBadgeText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: colors.success,
+    },
+    chatBubbleContainer: {
+        width: '100%',
+        marginBottom: 6,
+    },
+    chatMetaRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginBottom: 4,
+        paddingHorizontal: 4,
+    },
+    chatSenderName: {
+        fontSize: 10,
+        fontWeight: '800',
+        color: colors.muted,
+    },
+    chatTimestamp: {
+        fontSize: 9,
+        color: colors.muted,
+    },
     chatBubble: {
-        maxWidth: '88%',
-        padding: 13,
+        maxWidth: '92%',
+        padding: 14,
         borderRadius: 16,
+        borderWidth: 1,
+        borderColor: 'transparent',
     },
     aiBubble: {
         alignSelf: 'flex-start',
         backgroundColor: '#fff',
         borderTopLeftRadius: 4,
+        borderColor: colors.border,
     },
     userBubble: {
         alignSelf: 'flex-end',
@@ -3416,8 +4078,110 @@ const s = StyleSheet.create({
     },
     chatText: {
         fontSize: 13,
-        lineHeight: 19,
+        lineHeight: 20,
         color: colors.text,
+    },
+    aiActionRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 10,
+        paddingTop: 8,
+        borderTopWidth: 1,
+        borderTopColor: '#f0f0f0',
+    },
+    aiActionBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingVertical: 4,
+        paddingHorizontal: 8,
+        borderRadius: 8,
+        backgroundColor: colors.surfaceAlt,
+    },
+    aiActionBtnActive: {
+        backgroundColor: colors.primarySoft,
+    },
+    aiActionBtnText: {
+        fontSize: 10,
+        color: colors.muted,
+        fontWeight: '600',
+    },
+    typingIndicatorBox: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingVertical: 10,
+        paddingHorizontal: 14,
+    },
+    typingText: {
+        fontSize: 12,
+        color: colors.muted,
+        fontStyle: 'italic',
+    },
+    categoryChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingVertical: 6,
+        paddingHorizontal: 12,
+        borderRadius: 16,
+        backgroundColor: '#fff',
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    categoryChipActive: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
+    },
+    categoryChipText: {
+        fontSize: 11,
+        fontWeight: '600',
+        color: colors.text,
+    },
+    categoryChipTextActive: {
+        color: '#fff',
+    },
+    suggestedQuestionCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: '#fff',
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    suggestedQuestionIconBox: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        backgroundColor: colors.primarySoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    suggestedQuestionCardText: {
+        fontSize: 12,
+        color: colors.text,
+        fontWeight: '600',
+        flex: 1,
+        lineHeight: 17,
+    },
+    suggestedQuestionArrow: {
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        backgroundColor: colors.primarySoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    aiDisclaimerText: {
+        fontSize: 10,
+        color: colors.muted,
+        textAlign: 'center',
+        marginTop: 14,
+        fontStyle: 'italic',
+        paddingHorizontal: 16,
     },
     question: {
         backgroundColor: '#fff',
@@ -3440,11 +4204,19 @@ const s = StyleSheet.create({
         alignItems: 'center',
         paddingTop: 10,
     },
+    inputWrapper: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+        borderRadius: 13,
+        borderWidth: 1,
+        borderColor: colors.border,
+        paddingRight: 8,
+    },
     input: {
         flex: 1,
         height: 48,
-        backgroundColor: '#fff',
-        borderRadius: 13,
         paddingHorizontal: 14,
         fontSize: 13,
         color: colors.text,
