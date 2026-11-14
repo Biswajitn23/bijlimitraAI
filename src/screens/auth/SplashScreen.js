@@ -4,52 +4,52 @@ import {
     Text,
     StyleSheet,
     Animated,
-    Easing,
-    TouchableOpacity,
     StatusBar,
     Image,
+    Pressable,
+    ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import { AnimatedEnergyPulse } from '../../components/EnergyGraphics';
 
 export default function SplashScreen({ navigation }) {
-    const { colors, isDark } = useTheme();
-    const { session } = useAuth();
-
-    // Progress bar animation
-    const progressAnim = useRef(new Animated.Value(0)).current;
     const fadeAnim = useRef(new Animated.Value(0)).current;
-    const scaleAnim = useRef(new Animated.Value(0.9)).current;
+    const scaleAnim = useRef(new Animated.Value(0.92)).current;
+    const glowAnim = useRef(new Animated.Value(0.4)).current;
 
     useEffect(() => {
-        // Fade in entrance
+        // Entrance animation
         Animated.parallel([
             Animated.timing(fadeAnim, {
                 toValue: 1,
-                duration: 600,
+                duration: 650,
                 useNativeDriver: true,
             }),
             Animated.spring(scaleAnim, {
                 toValue: 1,
-                friction: 6,
+                friction: 7,
                 tension: 40,
                 useNativeDriver: true,
             }),
-            Animated.timing(progressAnim, {
-                toValue: 1,
-                duration: 1800,
-                easing: Easing.inOut(Easing.ease),
-                useNativeDriver: false,
-            }),
+            Animated.loop(
+                Animated.sequence([
+                    Animated.timing(glowAnim, {
+                        toValue: 0.8,
+                        duration: 1200,
+                        useNativeDriver: true,
+                    }),
+                    Animated.timing(glowAnim, {
+                        toValue: 0.35,
+                        duration: 1200,
+                        useNativeDriver: true,
+                    }),
+                ])
+            ),
         ]).start();
 
-        // Auto-navigate after 2.1 seconds
+        // Smooth transition to Onboarding
         const timer = setTimeout(() => {
             handleContinue();
-        }, 2100);
+        }, 1500);
 
         return () => clearTimeout(timer);
     }, []);
@@ -58,89 +58,63 @@ export default function SplashScreen({ navigation }) {
         navigation.replace('Onboarding');
     };
 
-    const progressWidth = progressAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0%', '100%'],
-    });
-
     return (
-        <SafeAreaView
-            style={[
-                styles.container,
-                { backgroundColor: isDark ? '#0B0F19' : '#0F172A' },
-            ]}
-        >
-            <StatusBar barStyle="light-content" backgroundColor={isDark ? '#0B0F19' : '#0F172A'} />
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="light-content" backgroundColor="#070B14" />
 
-            <Animated.View
-                style={[
-                    styles.content,
-                    {
-                        opacity: fadeAnim,
-                        transform: [{ scale: scaleAnim }],
-                    },
-                ]}
-            >
-                {/* Partner Badge */}
-                <View style={styles.partnerBadge}>
-                    <Ionicons name="flash" size={13} color="#F59E0B" />
-                    <Text style={styles.partnerBadgeText}>
-                        ODISHA DISCOM UTILITY PLATFORM
-                    </Text>
-                </View>
+            <Pressable style={styles.pressArea} onPress={handleContinue}>
+                {/* Center Brand Identity */}
+                <Animated.View
+                    style={[
+                        styles.brandWrapper,
+                        {
+                            opacity: fadeAnim,
+                            transform: [{ scale: scaleAnim }],
+                        },
+                    ]}
+                >
+                    {/* Ambient Glow */}
+                    <Animated.View
+                        style={[
+                            styles.ambientGlow,
+                            { opacity: glowAnim },
+                        ]}
+                    />
 
-                {/* Concentric Energy Pulse Logo */}
-                <View style={styles.logoWrapper}>
-                    <AnimatedEnergyPulse size={104} color="#38BDF8" pulseSpeed={1800}>
+                    {/* Logo Icon */}
+                    <View style={styles.logoCard}>
                         <Image
                             source={require('../../../assets/icon.png')}
-                            style={{ width: 84, height: 84, borderRadius: 20 }}
+                            style={styles.logoImage}
                             resizeMode="cover"
                         />
-                    </AnimatedEnergyPulse>
-                </View>
-
-                {/* App Brand Name */}
-                <Text style={styles.appName}>BijliMitra AI</Text>
-                <Text style={styles.appScriptTitle}>ବିଜୁଳିମିତ୍ର AI · बिजलीमित्र AI</Text>
-                <Text style={styles.appSubtitle}>
-                    Smart Electricity Self-Care & AI Bill Assistant
-                </Text>
-
-                {/* Progress Bar & Grid Connect Simulation */}
-                <View style={styles.progressContainer}>
-                    <View style={styles.progressBarBg}>
-                        <Animated.View
-                            style={[
-                                styles.progressBarFill,
-                                {
-                                    width: progressWidth,
-                                    backgroundColor: colors.primary,
-                                },
-                            ]}
-                        />
                     </View>
-                    <Text style={styles.connectingText}>Connecting to TPCODL Grid Core...</Text>
-                </View>
 
-                {/* DISCOMs Supported Tags */}
-                <View style={styles.discomsRow}>
-                    {['TPCODL', 'TPWODL', 'TPSODL', 'TPNODL'].map((d) => (
-                        <View key={d} style={styles.discomPill}>
-                            <Text style={styles.discomText}>{d}</Text>
+                    {/* App Title */}
+                    <View style={styles.titleRow}>
+                        <Text style={styles.brandTitle}>BijliMitra</Text>
+                        <View style={styles.aiBadge}>
+                            <Text style={styles.aiBadgeText}>AI</Text>
                         </View>
-                    ))}
-                </View>
+                    </View>
 
-                {/* Skip / Continue Button */}
-                <TouchableOpacity
-                    style={styles.skipBtn}
-                    onPress={handleContinue}
-                    activeOpacity={0.7}
-                >
-                    <Text style={styles.skipText}>Tap to Continue →</Text>
-                </TouchableOpacity>
-            </Animated.View>
+                    {/* Subtitle */}
+                    <Text style={styles.subtitle}>
+                        Smart Energy Self-Care • Odisha
+                    </Text>
+                </Animated.View>
+
+                {/* Bottom Utility Partnership Footer */}
+                <Animated.View style={[styles.footer, { opacity: fadeAnim }]}>
+                    <ActivityIndicator size="small" color="#38BDF8" style={styles.spinner} />
+                    <Text style={styles.discomText}>
+                        TPCODL • TPNODL • TPWODL • TPSODL
+                    </Text>
+                    <Text style={styles.discomSubtext}>
+                        POWERING HOMES & ENTERPRISES
+                    </Text>
+                </Animated.View>
+            </Pressable>
         </SafeAreaView>
     );
 }
@@ -148,120 +122,99 @@ export default function SplashScreen({ navigation }) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        backgroundColor: '#070B14',
+    },
+    pressArea: {
+        flex: 1,
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: 32,
         paddingHorizontal: 24,
     },
-    content: {
+    brandWrapper: {
+        flex: 1,
         alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
         width: '100%',
     },
-    partnerBadge: {
+    ambientGlow: {
+        position: 'absolute',
+        width: 160,
+        height: 160,
+        borderRadius: 80,
+        backgroundColor: 'rgba(56, 189, 248, 0.2)',
+        top: '32%',
+    },
+    logoCard: {
+        width: 92,
+        height: 92,
+        borderRadius: 22,
+        overflow: 'hidden',
+        borderWidth: 1.5,
+        borderColor: 'rgba(255, 255, 255, 0.15)',
+        shadowColor: '#38BDF8',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.35,
+        shadowRadius: 20,
+        elevation: 12,
+        marginBottom: 20,
+    },
+    logoImage: {
+        width: '100%',
+        height: '100%',
+    },
+    titleRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(245, 158, 11, 0.15)',
-        borderWidth: 1,
-        borderColor: 'rgba(245, 158, 11, 0.35)',
-        paddingHorizontal: 12,
-        paddingVertical: 5,
-        borderRadius: 20,
-        gap: 6,
-        marginBottom: 35,
+        gap: 8,
     },
-    partnerBadgeText: {
-        fontSize: 10,
-        fontWeight: '800',
-        color: '#FBBF24',
-        letterSpacing: 0.8,
-    },
-    logoWrapper: {
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 24,
-    },
-    logoCircle: {
-        width: 76,
-        height: 76,
-        borderRadius: 38,
-        backgroundColor: '#C62828',
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: '#EF4444',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.5,
-        shadowRadius: 14,
-        elevation: 10,
-        borderWidth: 2,
-        borderColor: 'rgba(255, 255, 255, 0.3)',
-    },
-    appName: {
+    brandTitle: {
         fontSize: 32,
         fontWeight: '900',
         color: '#FFFFFF',
-        letterSpacing: -0.5,
+        letterSpacing: -0.6,
     },
-    appScriptTitle: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: '#94A3B8',
-        marginTop: 4,
-    },
-    appSubtitle: {
-        fontSize: 13,
-        color: '#CBD5E1',
-        textAlign: 'center',
-        marginTop: 8,
-        lineHeight: 18,
-        paddingHorizontal: 20,
-    },
-    progressContainer: {
-        width: '75%',
-        alignItems: 'center',
-        marginTop: 45,
-    },
-    progressBarBg: {
-        width: '100%',
-        height: 4,
-        backgroundColor: '#334155',
-        borderRadius: 2,
-        overflow: 'hidden',
-    },
-    progressBarFill: {
-        height: '100%',
-        borderRadius: 2,
-    },
-    connectingText: {
-        fontSize: 11,
-        color: '#94A3B8',
-        marginTop: 8,
-    },
-    discomsRow: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 35,
-    },
-    discomPill: {
-        backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    aiBadge: {
+        backgroundColor: 'rgba(56, 189, 248, 0.16)',
         borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.15)',
-        paddingHorizontal: 9,
-        paddingVertical: 4,
-        borderRadius: 6,
+        borderColor: 'rgba(56, 189, 248, 0.45)',
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 8,
+    },
+    aiBadgeText: {
+        fontSize: 12,
+        fontWeight: '900',
+        color: '#38BDF8',
+        letterSpacing: 0.5,
+    },
+    subtitle: {
+        fontSize: 13,
+        fontWeight: '500',
+        color: '#94A3B8',
+        marginTop: 8,
+        letterSpacing: 0.2,
+    },
+    footer: {
+        alignItems: 'center',
+        paddingBottom: 16,
+    },
+    spinner: {
+        marginBottom: 16,
+        transform: [{ scale: 0.85 }],
     },
     discomText: {
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: '700',
-        color: '#94A3B8',
+        color: '#64748B',
+        letterSpacing: 1.6,
     },
-    skipBtn: {
-        marginTop: 30,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-    },
-    skipText: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: '#38BDF8',
+    discomSubtext: {
+        fontSize: 9,
+        fontWeight: '600',
+        color: '#475569',
+        letterSpacing: 1.2,
+        marginTop: 4,
     },
 });
-
