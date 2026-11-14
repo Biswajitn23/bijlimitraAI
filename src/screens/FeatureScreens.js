@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import colors from '../theme/colors';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 
 const money = (n) => `₹${n.toLocaleString('en-IN')}`;
 
@@ -1163,6 +1164,39 @@ const uploadStyles = StyleSheet.create({
 
 export function BillsScreen() {
     const { language, t } = useLanguage();
+    const { currentUser, userSpecificData } = useAuth();
+
+    const activeBills = (userSpecificData && userSpecificData.bills && userSpecificData.bills.length > 0)
+        ? userSpecificData.bills.map((ub) => {
+            const numAmount = typeof ub.amount === "number"
+                ? ub.amount
+                : parseFloat(String(ub.amount).replace(/[^0-9.]/g, "")) || 1248;
+            return {
+                id: ub.id,
+                month: ub.month,
+                billingPeriod: ub.billingPeriod || ("01 " + ub.month + " – 30 " + ub.month),
+                dueDate: ub.due || "22 May 2026",
+                date: ub.date || ("Due on " + (ub.due || "22 May")),
+                amount: numAmount,
+                units: ub.units || 200,
+                status: ub.status || "Pending",
+                tone: ub.units > 300 ? "high" : "normal",
+                ref: ub.ref || "TPC-2026-99201",
+                prevReading: ub.prevReading || "14,548",
+                currReading: ub.currReading || "14,860",
+                tariffSlab: ub.tariffSlab || (currentUser?.tariffCategory || "LT Domestic · Slab 2"),
+                energyCharge: typeof ub.energyCharge === "number"
+                    ? ub.energyCharge
+                    : parseFloat(String(ub.energyCharge || "1020").replace(/[^0-9.]/g, "")) || 1020,
+                fixedCharge: typeof ub.fixedCharge === "number"
+                    ? ub.fixedCharge
+                    : parseFloat(String(ub.fixedCharge || "120").replace(/[^0-9.]/g, "")) || 120,
+                dutyAndTax: typeof ub.dutyCharge === "number"
+                    ? ub.dutyCharge
+                    : parseFloat(String(ub.dutyCharge || "72").replace(/[^0-9.]/g, "")) || 72,
+            };
+        })
+        : sampleBills;
 
     // Mode: "history" | "smartCompare"
     const [billsTab, setBillsTab] = useState("history");
@@ -1176,9 +1210,9 @@ export function BillsScreen() {
     const [compareBillBId, setCompareBillBId] = useState("bill-sep-26"); // Sep 2026 usage
     const [showDetailedCharges, setShowDetailedCharges] = useState(false);
 
-    const pendingCount = sampleBills.filter((b) => b.status === "Pending").length;
-    const paidCount = sampleBills.filter((b) => b.status === "Paid").length;
-    const allCount = sampleBills.length;
+    const pendingCount = activeBills.filter((b) => b.status === "Pending").length;
+    const paidCount = activeBills.filter((b) => b.status === "Paid").length;
+    const allCount = activeBills.length;
 
     const filters = [
         { value: "All Bills", label: t("allBills") + " (" + allCount + ")" },
@@ -1186,7 +1220,7 @@ export function BillsScreen() {
         { value: "Paid", label: t("paid") + " (" + paidCount + ")" },
     ];
 
-    const filteredBills = sampleBills.filter((b) => {
+    const filteredBills = activeBills.filter((b) => {
         if (filter === "Pending") return b.status === "Pending";
         if (filter === "Paid") return b.status === "Paid";
         return true;
@@ -5316,15 +5350,29 @@ export function AssistantScreen() {
 
 export function ProfileScreen() {
     const { language, setLanguage, t } = useLanguage();
+    const { currentUser, session, logout, switchUser, users, updateUserProfile, userSpecificData } = useAuth();
 
-    // User Profile Data
+    // User Profile Data (initialized from AuthContext)
     const [profile, setProfile] = useState({
-        name: "Rajesh Mohanty",
-        email: "rajesh.mohanty@example.com",
-        phone: "+91 98765 43210",
-        address: "Plot 42, Saheed Nagar, Bhubaneswar, Odisha 751007",
-        initials: "RM",
+        name: currentUser?.name || "Biswajit Sahoo",
+        email: currentUser?.email || "biswajit.sahoo@gmail.com",
+        phone: currentUser?.phone ? "+91 " + currentUser.phone : "+91 98610 54321",
+        address: currentUser?.address || "Plot 42, Saheed Nagar, Bhubaneswar, Odisha 751007",
+        initials: currentUser?.avatar || "BS",
     });
+
+    // Keep profile state synced if user switches
+    React.useEffect(() => {
+        if (currentUser) {
+            setProfile({
+                name: currentUser.name,
+                email: currentUser.email,
+                phone: "+91 " + currentUser.phone,
+                address: currentUser.address,
+                initials: currentUser.avatar,
+            });
+        }
+    }, [currentUser]);
 
     // Temporary Edit Form State
     const [editForm, setEditForm] = useState({ ...profile });
@@ -5404,6 +5452,13 @@ export function ProfileScreen() {
             ...editForm,
             initials,
         });
+        updateUserProfile({
+            name: editForm.name.trim(),
+            email: editForm.email.trim(),
+            phone: editForm.phone.replace("+91 ", "").trim(),
+            address: editForm.address.trim(),
+            avatar: initials,
+        });
         setIsEditModalVisible(false);
         Alert.alert("Success", t("profileUpdated"));
     };
@@ -5458,7 +5513,7 @@ export function ProfileScreen() {
                     text: t("logout"),
                     style: "destructive",
                     onPress: () => {
-                        Alert.alert(t("loggedOut"), "Session ended safely. You can log back in at any time.");
+                        logout();
                     },
                 },
             ]
@@ -5687,6 +5742,88 @@ export function ProfileScreen() {
                             )
                         }
                     />
+                </Card>
+
+                {/* 4b. SECURE USER SESSION */}
+                <Card style={{ backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#16A34A" }} />
+                            <Text style={{ fontSize: 13, fontWeight: "700", color: "#166534" }}>{t("activeSession")}</Text>
+                        </View>
+                        <Text style={{ fontSize: 10, fontWeight: "700", color: "#16A34A", backgroundColor: "#DCFCE7", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 }}>
+                            TLS 1.3 · 256-Bit
+                        </Text>
+                    </View>
+                    <Text style={{ fontSize: 11, color: "#15803D" }}>
+                        {t("sessionToken")}: {session?.token ? session.token.slice(0, 18) + "..." : "Active"}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: "#15803D", marginTop: 2 }}>
+                        {t("deviceSession")}: {session?.device || "Linux Mobile / Expo Client"}
+                    </Text>
+                </Card>
+
+                {/* 4c. DEMO PROFILES SWITCHER (EVALUATE USER-SPECIFIC DATA) */}
+                <Card style={{ backgroundColor: "#F8FAFC", borderColor: colors.border }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                        <Ionicons name="people-outline" size={18} color={colors.primary} />
+                        <Text style={s.cardTitle}>{t("switchUserTitle")}</Text>
+                    </View>
+                    <Text style={[s.muted, { marginBottom: 12 }]}>{t("switchUserDesc")}</Text>
+
+                    <View style={{ gap: 8 }}>
+                        {users.map((u) => {
+                            const isSelected = currentUser?.id === u.id;
+                            return (
+                                <TouchableOpacity
+                                    key={u.id}
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        backgroundColor: isSelected ? "#EFF6FF" : "#FFFFFF",
+                                        padding: 10,
+                                        borderRadius: 10,
+                                        borderWidth: 1,
+                                        borderColor: isSelected ? colors.primary : "#E2E8F0",
+                                    }}
+                                    onPress={() => {
+                                        if (!isSelected) {
+                                            switchUser(u.id);
+                                            Alert.alert(
+                                                "Profile Switched",
+                                                "Now managing " + u.name + " (" + u.consumerNumber + "). All bills and insights are personalized."
+                                            );
+                                        }
+                                    }}
+                                    activeOpacity={0.7}
+                                >
+                                    <View style={{
+                                        width: 32,
+                                        height: 32,
+                                        borderRadius: 16,
+                                        backgroundColor: isSelected ? colors.primary : "#E2E8F0",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                    }}>
+                                        <Text style={{ fontSize: 12, fontWeight: "700", color: isSelected ? "#FFFFFF" : "#475569" }}>
+                                            {u.avatar}
+                                        </Text>
+                                    </View>
+
+                                    <View style={{ flex: 1, marginLeft: 10 }}>
+                                        <Text style={{ fontSize: 13, fontWeight: "700", color: "#1E293B" }}>{u.name}</Text>
+                                        <Text style={{ fontSize: 11, color: colors.textSecondary }}>{u.consumerNumber + " • " + u.role}</Text>
+                                    </View>
+
+                                    {isSelected ? (
+                                        <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                                    ) : (
+                                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                                    )}
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
                 </Card>
 
                 {/* 5. LOGOUT & DANGER ZONE */}

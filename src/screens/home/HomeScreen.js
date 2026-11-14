@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import colors from '../../theme/colors';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 
 const homeTranslations = {
     English: {
@@ -169,6 +170,15 @@ function QuickCard({ icon, title, subtitle, tint = colors.surfaceAlt, onPress })
 
 export default function HomeScreen({ navigation }) {
     const { language, setLanguage } = useLanguage();
+    const { currentUser, userSpecificData } = useAuth();
+
+    const firstName = currentUser?.name ? currentUser.name.split(" ")[0] : "Consumer";
+    const userGreeting =
+        language === "Odia"
+            ? `ନମସ୍କାର, ${firstName}!`
+            : language === "Hindi"
+            ? `नमस्ते, ${firstName}!`
+            : `Namaste, ${firstName}!`;
 
     const tr = homeTranslations[language] || homeTranslations.English;
 
@@ -214,20 +224,22 @@ export default function HomeScreen({ navigation }) {
                         />
                     </Pressable>
 
-                    <View style={s.avatar}>
-                        <Ionicons name="person" size={20} color={colors.primary} />
-                    </View>
+                    <Pressable style={s.avatar} onPress={() => navigation.navigate("Profile")}>
+                        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
+                            {currentUser?.avatar || "BM"}
+                        </Text>
+                    </Pressable>
                 </View>
 
                 {/* GREETING */}
                 <View style={s.greetingRow}>
                     <View style={{ flex: 1 }}>
                         <Text style={s.greeting}>
-                            {tr.greeting}{' '}
+                            {userGreeting}{' '}
                             <Text style={{ color: colors.secondary }}>👋</Text>
                         </Text>
                         <Text style={s.consumer}>
-                            {tr.consumer}: 0418 9204 1120
+                            {tr.consumer}: {currentUser?.consumerNumber || "10084729104"}
                         </Text>
                     </View>
 
@@ -264,7 +276,7 @@ export default function HomeScreen({ navigation }) {
                     <View style={s.billTop}>
                         <View style={s.billTopLeft}>
                             <Ionicons name="flash" size={17} color="#fff" />
-                            <Text style={s.billTopText}> TPCODL DOMESTIC LT</Text>
+                            <Text style={s.billTopText}> {(currentUser?.discom?.split(" ")[0] || "TPCODL") + " " + (currentUser?.tariffCategory || "DOMESTIC LT")}</Text>
                         </View>
 
                         <Pill bg="#E7F7E9" color={colors.success}>
@@ -281,7 +293,7 @@ export default function HomeScreen({ navigation }) {
                         </View>
 
                         <Text style={s.amount}>
-                            ₹2,480<Text style={s.decimal}>.00</Text>
+                            {userSpecificData?.stats?.currentMonthAmount || "₹1,248.00"}
                         </Text>
 
                         <Text style={s.dueDate}>
@@ -296,7 +308,7 @@ export default function HomeScreen({ navigation }) {
 
                             <View style={{ alignItems: 'flex-end' }}>
                                 <Text style={s.kwh}>
-                                    312 <Text style={s.smallLabel}>kWh</Text>
+                                    {userSpecificData?.stats?.currentMonthUnits || 240} <Text style={s.smallLabel}>kWh</Text>
                                 </Text>
                                 <Text style={s.usageDown}>↘ {tr.lower}</Text>
                             </View>
