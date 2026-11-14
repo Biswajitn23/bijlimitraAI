@@ -13,6 +13,7 @@ import {
     ActivityIndicator,
     Modal,
     Share,
+    Switch,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -5315,33 +5316,174 @@ export function AssistantScreen() {
 
 export function ProfileScreen() {
     const { language, setLanguage, t } = useLanguage();
-    const [notifications, setNotifications] = useState(true);
 
-    const chooseLanguage = () => {
+    // User Profile Data
+    const [profile, setProfile] = useState({
+        name: "Rajesh Mohanty",
+        email: "rajesh.mohanty@example.com",
+        phone: "+91 98765 43210",
+        address: "Plot 42, Saheed Nagar, Bhubaneswar, Odisha 751007",
+        initials: "RM",
+    });
+
+    // Temporary Edit Form State
+    const [editForm, setEditForm] = useState({ ...profile });
+    const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+
+    // Consumer Connections Data
+    const [connections, setConnections] = useState([
+        {
+            id: "conn-1",
+            name: "Home (Primary)",
+            consumerNo: "0418 9204 1120",
+            discom: "TPCODL · Central Odisha",
+            category: "Domestic LT (Telescopic)",
+            sanctionedLoad: "2.00 kW",
+            meterNo: "TPC-MTR-882910",
+            address: "Plot 42, Saheed Nagar, Bhubaneswar",
+            isPrimary: true,
+        },
+        {
+            id: "conn-2",
+            name: "Parents Residence",
+            consumerNo: "0419 8832 9901",
+            discom: "TPCODL · Cuttack Division",
+            category: "Domestic LT",
+            sanctionedLoad: "3.00 kW",
+            meterNo: "TPC-MTR-661029",
+            address: "Cantonment Road, Cuttack",
+            isPrimary: false,
+        },
+    ]);
+    const [activeConnId, setActiveConnId] = useState("conn-1");
+    const [isConnectionModalVisible, setIsConnectionModalVisible] = useState(false);
+    const [newConsumerNo, setNewConsumerNo] = useState("");
+    const [isAddConnModalVisible, setIsAddConnModalVisible] = useState(false);
+
+    // Language Modal State
+    const [isLanguageModalVisible, setIsLanguageModalVisible] = useState(false);
+
+    // Notification Preferences
+    const [notificationPrefs, setNotificationPrefs] = useState({
+        master: true,
+        billGenerated: true,
+        dueDateReminders: true,
+        highUsageAlerts: true,
+        outageRadar: false,
+        whatsappAlerts: true,
+    });
+    const [isNotificationModalVisible, setIsNotificationModalVisible] = useState(false);
+
+    // Biometrics & Security State
+    const [biometricsEnabled, setBiometricsEnabled] = useState(true);
+
+    const activeConn = connections.find((c) => c.id === activeConnId) || connections[0];
+
+    const displayLanguage =
+        language === "Hindi" ? "हिन्दी" :
+            language === "Odia" ? "ଓଡ଼ିଆ" : "English";
+
+    // Edit Profile Handlers
+    const openEditModal = () => {
+        setEditForm({ ...profile });
+        setIsEditModalVisible(true);
+    };
+
+    const saveProfileChanges = () => {
+        if (!editForm.name.trim() || !editForm.phone.trim()) {
+            Alert.alert("Validation Error", "Please provide a valid name and phone number.");
+            return;
+        }
+
+        const nameParts = editForm.name.trim().split(" ");
+        const initials = nameParts.length > 1
+            ? (nameParts[0][0] + nameParts[1][0]).toUpperCase()
+            : nameParts[0].slice(0, 2).toUpperCase();
+
+        setProfile({
+            ...editForm,
+            initials,
+        });
+        setIsEditModalVisible(false);
+        Alert.alert("Success", t("profileUpdated"));
+    };
+
+    // Connection Handlers
+    const switchActiveConnection = (conn) => {
+        setActiveConnId(conn.id);
+        setIsConnectionModalVisible(false);
+        Alert.alert("Active Connection Switched", "Now managing: " + conn.name + " (" + conn.consumerNo + ")");
+    };
+
+    const handleAddNewConnection = () => {
+        if (!newConsumerNo.trim() || newConsumerNo.trim().length < 8) {
+            Alert.alert("Invalid Consumer Number", "Please enter a valid 10-12 digit TPCODL consumer number.");
+            return;
+        }
+
+        const newConn = {
+            id: "conn-" + Date.now(),
+            name: "New Connection (" + newConsumerNo.slice(-4) + ")",
+            consumerNo: newConsumerNo.trim(),
+            discom: "TPCODL · Odisha",
+            category: "Domestic LT",
+            sanctionedLoad: "2.00 kW",
+            meterNo: "TPC-MTR-" + Math.floor(100000 + Math.random() * 900000),
+            address: "Verified Address, Odisha",
+            isPrimary: false,
+        };
+
+        setConnections((prev) => [...prev, newConn]);
+        setNewConsumerNo("");
+        setIsAddConnModalVisible(false);
+        Alert.alert("Connection Added", "Consumer account " + newConn.consumerNo + " has been linked successfully!");
+    };
+
+    // Notification Toggle Handlers
+    const toggleNotificationSetting = (key) => {
+        setNotificationPrefs((prev) => ({
+            ...prev,
+            [key]: !prev[key],
+        }));
+    };
+
+    // Logout Handler
+    const handleLogout = () => {
         Alert.alert(
-            t('chooseLanguage'),
-            t('selectLanguage'),
+            t("logout"),
+            t("logoutConfirm"),
             [
-                { text: 'English', onPress: () => setLanguage('English') },
-                { text: 'हिन्दी', onPress: () => setLanguage('Hindi') },
-                { text: 'ଓଡ଼ିଆ', onPress: () => setLanguage('Odia') },
-                { text: t('cancel'), style: 'cancel' },
+                { text: t("cancel"), style: "cancel" },
+                {
+                    text: t("logout"),
+                    style: "destructive",
+                    onPress: () => {
+                        Alert.alert(t("loggedOut"), "Session ended safely. You can log back in at any time.");
+                    },
+                },
             ]
         );
     };
 
-    const displayLanguage =
-        language === 'Hindi' ? 'हिन्दी' :
-            language === 'Odia' ? 'ଓଡ଼ିଆ' : 'English';
+    const handleDeleteAccount = () => {
+        Alert.alert(
+            t("deleteAccount"),
+            "Are you sure you want to delete your account and unlink all consumer connections? This action cannot be undone.",
+            [
+                { text: t("cancel"), style: "cancel" },
+                {
+                    text: "Delete Data",
+                    style: "destructive",
+                    onPress: () => Alert.alert("Account Deleted", "Your profile data has been cleared from local storage."),
+                },
+            ]
+        );
+    };
 
-    const Row = ({ icon, title, value, onPress }) => (
+    const Row = ({ icon, title, value, onPress, rightElement }) => (
         <Pressable style={s.profileRow} onPress={onPress}>
             <View style={s.profileIcon}>
-                <Ionicons
-                    name={icon}
-                    size={19}
-                    color={colors.primary}
-                />
+                <Ionicons name={icon} size={19} color={colors.primary} />
             </View>
 
             <View style={{ flex: 1 }}>
@@ -5349,150 +5491,990 @@ export function ProfileScreen() {
                 {value ? <Text style={s.muted}>{value}</Text> : null}
             </View>
 
-            <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={colors.grey}
-            />
+            {rightElement ? (
+                rightElement
+            ) : (
+                <Ionicons name="chevron-forward" size={18} color={colors.grey} />
+            )}
         </Pressable>
     );
 
     return (
-        <SafeAreaView
-            style={{ flex: 1, backgroundColor: colors.background }}
-            edges={['top']}
-        >
-            <ScrollView
-                style={s.screen}
-                contentContainerStyle={s.container}
-            >
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={["top"]}>
+            <ScrollView style={s.screen} contentContainerStyle={s.container}>
                 <Header
-                    title={t('profile')}
-                    subtitle={t('profileSubtitle')}
+                    title={t("profile")}
+                    subtitle={t("profileSubtitle")}
                     icon="person-circle-outline"
                 />
 
-                <Card
-                    style={{
-                        alignItems: 'center',
-                        paddingVertical: 23,
-                    }}
-                >
-                    <View style={s.largeAvatar}>
-                        <Ionicons
-                            name="person"
-                            size={34}
-                            color={colors.primary}
-                        />
+                {/* 1. USER PROFILE HERO CARD */}
+                <Card style={profileStyles.heroCard}>
+                    <View style={profileStyles.avatarWrapper}>
+                        <View style={profileStyles.avatarCircle}>
+                            <Text style={profileStyles.avatarText}>{profile.initials}</Text>
+                        </View>
+                        <TouchableOpacity
+                            style={profileStyles.avatarEditBadge}
+                            onPress={openEditModal}
+                            accessibilityLabel="Edit Profile"
+                        >
+                            <Ionicons name="pencil" size={13} color="#fff" />
+                        </TouchableOpacity>
                     </View>
 
-                    <Text style={s.profileName}>Rajesh Mohanty</Text>
-                    <Text style={s.muted}>
-                        rajesh.mohanty@example.com
-                    </Text>
+                    <Text style={s.profileName}>{profile.name}</Text>
+                    <Text style={s.muted}>{profile.email}</Text>
+                    <Text style={[s.muted, { marginTop: 2 }]}>{profile.phone}</Text>
 
-                    <Tag color={colors.success}>{t('consumerAccount')}</Tag>
+                    <View style={profileStyles.heroTagsRow}>
+                        <Tag color={colors.success} bg={colors.successSoft}>● Active Consumer</Tag>
+                        <Tag color={colors.primary} bg={colors.primarySoft}>{activeConn.discom.split("·")[0].trim()}</Tag>
+                    </View>
+
+                    {/* Edit Profile Button */}
+                    <TouchableOpacity
+                        style={profileStyles.editProfileBtn}
+                        onPress={openEditModal}
+                    >
+                        <Ionicons name="create-outline" size={15} color={colors.primary} />
+                        <Text style={profileStyles.editProfileBtnText}>{t("editProfile")}</Text>
+                    </TouchableOpacity>
                 </Card>
 
-                <Text style={s.sectionTitle}>
-                    {t('electricityConnection')}
-                </Text>
+                {/* 2. MANAGE CONSUMER CONNECTION */}
+                <View style={s.sectionHead}>
+                    <Text style={s.sectionTitle}>{t("manageConnections")}</Text>
+                    <Tag color={colors.primary} bg={colors.primarySoft}>
+                        {connections.length} Linked
+                    </Tag>
+                </View>
 
                 <Card>
-                    <Row
-                        icon="card-outline"
-                        title={t('consumerNumber')}
-                        value="0418 9204 1120"
-                        onPress={() =>
-                            Alert.alert(
-                                t('consumerNumber'),
-                                t('sampleProfile')
-                            )
-                        }
-                    />
+                    <View style={s.rowBetween}>
+                        <View style={{ flex: 1 }}>
+                            <Text style={s.cardTitle}>{activeConn.name}</Text>
+                            <Text style={s.muted}>{activeConn.consumerNo} · {activeConn.discom}</Text>
+                        </View>
+                        <Tag color={colors.success} bg={colors.successSoft}>{t("activeConnection")}</Tag>
+                    </View>
 
-                    <View style={s.separator} />
+                    <View style={profileStyles.connectionMetaBox}>
+                        <View style={profileStyles.connectionMetaItem}>
+                            <Text style={profileStyles.connMetaLabel}>{t("sanctionedLoad")}</Text>
+                            <Text style={profileStyles.connMetaVal}>{activeConn.sanctionedLoad}</Text>
+                        </View>
+                        <View style={profileStyles.connMetaDivider} />
+                        <View style={profileStyles.connectionMetaItem}>
+                            <Text style={profileStyles.connMetaLabel}>{t("meterNumber")}</Text>
+                            <Text style={profileStyles.connMetaVal}>{activeConn.meterNo}</Text>
+                        </View>
+                        <View style={profileStyles.connMetaDivider} />
+                        <View style={profileStyles.connectionMetaItem}>
+                            <Text style={profileStyles.connMetaLabel}>{t("connectionType")}</Text>
+                            <Text style={profileStyles.connMetaVal}>LT Domestic</Text>
+                        </View>
+                    </View>
 
-                    <Row
-                        icon="business-outline"
-                        title={t('provider')}
-                        value="TPCODL · Odisha"
-                        onPress={() =>
-                            Alert.alert(
-                                t('provider'),
-                                t('providerPreview')
-                            )
-                        }
-                    />
+                    <View style={profileStyles.connectionActionRow}>
+                        <TouchableOpacity
+                            style={profileStyles.connSwitchBtn}
+                            onPress={() => setIsConnectionModalVisible(true)}
+                        >
+                            <Ionicons name="swap-horizontal" size={15} color={colors.primary} />
+                            <Text style={profileStyles.connSwitchBtnText}>{t("switchConnection")}</Text>
+                        </TouchableOpacity>
 
-                    <View style={s.separator} />
-
-                    <Row
-                        icon="home-outline"
-                        title={t('connectionType')}
-                        value="Domestic LT"
-                        onPress={() =>
-                            Alert.alert(
-                                t('connectionType'),
-                                t('connectionPreview')
-                            )
-                        }
-                    />
+                        <TouchableOpacity
+                            style={profileStyles.connAddBtn}
+                            onPress={() => setIsAddConnModalVisible(true)}
+                        >
+                            <Ionicons name="add" size={16} color="#fff" />
+                            <Text style={profileStyles.connAddBtnText}>{t("addConnection")}</Text>
+                        </TouchableOpacity>
+                    </View>
                 </Card>
 
-                <Text style={s.sectionTitle}>
-                    {t('preferences')}
-                </Text>
+                {/* 3. PREFERENCES (LANGUAGE & NOTIFICATIONS) */}
+                <Text style={s.sectionTitle}>{t("preferences")}</Text>
 
                 <Card>
                     <Row
                         icon="language-outline"
-                        title={t('appLanguage')}
+                        title={t("appLanguage")}
                         value={displayLanguage}
-                        onPress={chooseLanguage}
+                        onPress={() => setIsLanguageModalVisible(true)}
                     />
 
                     <View style={s.separator} />
 
                     <Row
                         icon="notifications-outline"
-                        title={t('notifications')}
+                        title={t("notificationPreferences")}
                         value={
-                            notifications ? t('enabled') : t('disabled')
+                            notificationPrefs.master
+                                ? (notificationPrefs.whatsappAlerts ? "Push & WhatsApp Alerts Active" : "Push Alerts Active")
+                                : t("disabled")
                         }
+                        onPress={() => setIsNotificationModalVisible(true)}
+                    />
+
+                    <View style={s.separator} />
+
+                    <Row
+                        icon="finger-print-outline"
+                        title={t("biometricLogin")}
+                        value={biometricsEnabled ? "Face ID / Touch ID Active" : t("disabled")}
+                        rightElement={
+                            <Switch
+                                value={biometricsEnabled}
+                                onValueChange={(val) => {
+                                    setBiometricsEnabled(val);
+                                    Alert.alert("Biometrics", val ? "Biometric login enabled!" : "Biometric login disabled.");
+                                }}
+                                trackColor={{ false: "#CBD5E1", true: colors.primarySoft }}
+                                thumbColor={biometricsEnabled ? colors.primary : "#94A3B8"}
+                            />
+                        }
+                    />
+                </Card>
+
+                {/* 4. ACCOUNT SETTINGS & SUPPORT */}
+                <Text style={s.sectionTitle}>{t("accountSettings")}</Text>
+
+                <Card>
+                    <Row
+                        icon="shield-checkmark-outline"
+                        title={t("privacySecurity")}
+                        value="Data encrypted & cached bills management"
                         onPress={() =>
-                            setNotifications(!notifications)
+                            Alert.alert(
+                                t("privacySecurity"),
+                                "Your billing and consumer data is encrypted on device. No sensitive data is shared without permission.",
+                                [
+                                    { text: "Clear Cached Bills", onPress: () => Alert.alert("Cache Cleared", "Local bill previews cleared successfully.") },
+                                    { text: "OK" },
+                                ]
+                            )
                         }
                     />
 
                     <View style={s.separator} />
 
                     <Row
-                        icon="shield-checkmark-outline"
-                        title={t('privacySecurity')}
+                        icon="call-outline"
+                        title={t("helpSupport")}
+                        value="24x7 Toll-Free: 1912 · TPCODL Care"
                         onPress={() =>
                             Alert.alert(
-                                t('privacySecurity'),
-                                t('privacyPreview')
+                                "DISCOM Helpline",
+                                "TPCODL 24x7 Centralized Grievance Helpline: 1912\nAlternate Toll-Free: 1800-345-7122\nWhatsApp Support: +91 94371 58888",
+                                [{ text: "Call 1912", onPress: () => Alert.alert("Connecting to 1912...") }, { text: "Close" }]
+                            )
+                        }
+                    />
+
+                    <View style={s.separator} />
+
+                    <Row
+                        icon="document-text-outline"
+                        title="Terms & Tariff Regulations"
+                        value="OERC Tariff Order 2026-27"
+                        onPress={() =>
+                            Alert.alert(
+                                "Terms of Service",
+                                "BijliMitra AI uses standard OERC tariff schedules and simulated discom billing APIs."
                             )
                         }
                     />
                 </Card>
 
+                {/* 5. LOGOUT & DANGER ZONE */}
+                <Card style={{ backgroundColor: "#FFF5F5", borderColor: "#FBD0CC" }}>
+                    <TouchableOpacity
+                        style={profileStyles.logoutBtn}
+                        onPress={handleLogout}
+                    >
+                        <Ionicons name="log-out-outline" size={19} color={colors.primary} />
+                        <Text style={profileStyles.logoutBtnText}>{t("logout")}</Text>
+                    </TouchableOpacity>
+
+                    <View style={profileStyles.dangerDivider} />
+
+                    <TouchableOpacity
+                        style={profileStyles.deleteBtn}
+                        onPress={handleDeleteAccount}
+                    >
+                        <Ionicons name="trash-outline" size={15} color="#DC2626" />
+                        <Text style={profileStyles.deleteBtnText}>{t("deleteAccount")}</Text>
+                    </TouchableOpacity>
+                </Card>
+
+                {/* App Version Info */}
                 <Card style={{ backgroundColor: colors.surfaceAlt }}>
                     <Text style={s.cardTitle}>BijliMitra AI</Text>
-                    <Text style={s.muted}>
-                        {t('versionInfo')}
-                    </Text>
-                    <Text style={s.muted}>
-                        {t('privacyNote')}
-                    </Text>
+                    <Text style={s.muted}>{t("versionInfo")}</Text>
+                    <Text style={[s.muted, { marginTop: 4 }]}>{t("privacyNote")}</Text>
                 </Card>
             </ScrollView>
+
+            {/* MODAL 1: EDIT PROFILE */}
+            <Modal
+                visible={isEditModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsEditModalVisible(false)}
+            >
+                <View style={profileStyles.modalOverlay}>
+                    <View style={profileStyles.modalSheet}>
+                        <View style={profileStyles.modalHeaderRow}>
+                            <View>
+                                <Text style={profileStyles.modalTitle}>{t("editProfile")}</Text>
+                                <Text style={profileStyles.modalSubtitle}>{t("editProfileSubtitle")}</Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setIsEditModalVisible(false)}
+                                style={profileStyles.modalCloseBtn}
+                            >
+                                <Ionicons name="close" size={20} color={colors.text} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("fullName")}</Text>
+                                <TextInput
+                                    value={editForm.name}
+                                    onChangeText={(val) => setEditForm((prev) => ({ ...prev, name: val }))}
+                                    style={profileStyles.inputField}
+                                    placeholder="Enter your name"
+                                />
+                            </View>
+
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("phoneNumber")}</Text>
+                                <TextInput
+                                    value={editForm.phone}
+                                    onChangeText={(val) => setEditForm((prev) => ({ ...prev, phone: val }))}
+                                    style={profileStyles.inputField}
+                                    placeholder="+91 Mobile number"
+                                    keyboardType="phone-pad"
+                                />
+                            </View>
+
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("emailAddress")}</Text>
+                                <TextInput
+                                    value={editForm.email}
+                                    onChangeText={(val) => setEditForm((prev) => ({ ...prev, email: val }))}
+                                    style={profileStyles.inputField}
+                                    placeholder="Enter your email"
+                                    keyboardType="email-address"
+                                    autoCapitalize="none"
+                                />
+                            </View>
+
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("address")}</Text>
+                                <TextInput
+                                    value={editForm.address}
+                                    onChangeText={(val) => setEditForm((prev) => ({ ...prev, address: val }))}
+                                    style={[profileStyles.inputField, { height: 72, textAlignVertical: "top", paddingTop: 10 }]}
+                                    placeholder="Enter premise address"
+                                    multiline={true}
+                                />
+                            </View>
+
+                            <View style={profileStyles.modalBtnRow}>
+                                <TouchableOpacity
+                                    style={profileStyles.modalCancelBtn}
+                                    onPress={() => setIsEditModalVisible(false)}
+                                >
+                                    <Text style={profileStyles.modalCancelBtnText}>{t("cancel")}</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={profileStyles.modalSaveBtn}
+                                    onPress={saveProfileChanges}
+                                >
+                                    <Text style={profileStyles.modalSaveBtnText}>{t("saveChanges")}</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL 2: MANAGE & SWITCH CONNECTIONS */}
+            <Modal
+                visible={isConnectionModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsConnectionModalVisible(false)}
+            >
+                <View style={profileStyles.modalOverlay}>
+                    <View style={profileStyles.modalSheet}>
+                        <View style={profileStyles.modalHeaderRow}>
+                            <View>
+                                <Text style={profileStyles.modalTitle}>{t("manageConnections")}</Text>
+                                <Text style={profileStyles.modalSubtitle}>Tap any linked connection to activate</Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setIsConnectionModalVisible(false)}
+                                style={profileStyles.modalCloseBtn}
+                            >
+                                <Ionicons name="close" size={20} color={colors.text} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView contentContainerStyle={{ padding: 18, gap: 10 }}>
+                            {connections.map((c) => {
+                                const isActive = c.id === activeConnId;
+                                return (
+                                    <Pressable
+                                        key={c.id}
+                                        style={[
+                                            profileStyles.connectionSelectCard,
+                                            isActive && profileStyles.connectionSelectCardActive,
+                                        ]}
+                                        onPress={() => switchActiveConnection(c)}
+                                    >
+                                        <View style={{ flex: 1 }}>
+                                            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                                                <Text style={profileStyles.connCardTitle}>{c.name}</Text>
+                                                {isActive && <Tag color={colors.success} bg={colors.successSoft}>Active</Tag>}
+                                            </View>
+                                            <Text style={profileStyles.connCardNum}>{c.consumerNo} · {c.sanctionedLoad}</Text>
+                                            <Text style={profileStyles.connCardDiscom}>{c.discom}</Text>
+                                            <Text style={profileStyles.connCardAddress}>{c.address}</Text>
+                                        </View>
+
+                                        <View style={[profileStyles.connRadio, isActive && profileStyles.connRadioActive]}>
+                                            {isActive && <View style={profileStyles.connRadioDot} />}
+                                        </View>
+                                    </Pressable>
+                                );
+                            })}
+
+                            <TouchableOpacity
+                                style={profileStyles.addNewConnModalBtn}
+                                onPress={() => {
+                                    setIsConnectionModalVisible(false);
+                                    setIsAddConnModalVisible(true);
+                                }}
+                            >
+                                <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
+                                <Text style={profileStyles.addNewConnModalBtnText}>{t("addConnection")}</Text>
+                            </TouchableOpacity>
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL 3: ADD NEW CONNECTION */}
+            <Modal
+                visible={isAddConnModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsAddConnModalVisible(false)}
+            >
+                <View style={profileStyles.modalOverlay}>
+                    <View style={profileStyles.modalSheet}>
+                        <View style={profileStyles.modalHeaderRow}>
+                            <View>
+                                <Text style={profileStyles.modalTitle}>{t("addConnection")}</Text>
+                                <Text style={profileStyles.modalSubtitle}>Link a consumer account via TPCODL</Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setIsAddConnModalVisible(false)}
+                                style={profileStyles.modalCloseBtn}
+                            >
+                                <Ionicons name="close" size={20} color={colors.text} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={{ padding: 18, gap: 14 }}>
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("consumerNumber")}</Text>
+                                <TextInput
+                                    value={newConsumerNo}
+                                    onChangeText={setNewConsumerNo}
+                                    placeholder="e.g. 0418 9204 1120"
+                                    keyboardType="numeric"
+                                    style={profileStyles.inputField}
+                                />
+                                <Text style={[s.muted, { marginTop: 4, fontSize: 11 }]}>
+                                    Find your 10 to 12 digit number at the top of your physical or digital electricity bill.
+                                </Text>
+                            </View>
+
+                            <View>
+                                <Text style={profileStyles.inputLabel}>{t("provider")}</Text>
+                                <View style={[profileStyles.inputField, { justifyContent: "center" }]}>
+                                    <Text style={{ color: colors.text, fontWeight: "700" }}>TPCODL (Tata Power Central Odisha)</Text>
+                                </View>
+                            </View>
+
+                            <View style={profileStyles.modalBtnRow}>
+                                <TouchableOpacity
+                                    style={profileStyles.modalCancelBtn}
+                                    onPress={() => setIsAddConnModalVisible(false)}
+                                >
+                                    <Text style={profileStyles.modalCancelBtnText}>{t("cancel")}</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={profileStyles.modalSaveBtn}
+                                    onPress={handleAddNewConnection}
+                                >
+                                    <Text style={profileStyles.modalSaveBtnText}>Verify & Link</Text>
+                                </TouchableOpacity>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL 4: CHANGE APP LANGUAGE */}
+            <Modal
+                visible={isLanguageModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsLanguageModalVisible(false)}
+            >
+                <View style={profileStyles.modalOverlay}>
+                    <View style={profileStyles.modalSheet}>
+                        <View style={profileStyles.modalHeaderRow}>
+                            <View>
+                                <Text style={profileStyles.modalTitle}>{t("chooseLanguage")}</Text>
+                                <Text style={profileStyles.modalSubtitle}>{t("selectLanguage")}</Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setIsLanguageModalVisible(false)}
+                                style={profileStyles.modalCloseBtn}
+                            >
+                                <Ionicons name="close" size={20} color={colors.text} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <View style={{ padding: 18, gap: 10 }}>
+                            {[
+                                { key: "English", native: "English", sub: "Default language" },
+                                { key: "Hindi", native: "हिन्दी (Hindi)", sub: "बिजली बिल, टैरिफ व AI सहायक" },
+                                { key: "Odia", native: "ଓଡ଼ିଆ (Odia)", sub: "ବିଦ୍ୟୁତ୍ ବିଲ୍, ଟାରିଫ୍ ଓ AI ସହାୟକ" },
+                            ].map((item) => {
+                                const isSelected = language === item.key;
+                                return (
+                                    <Pressable
+                                        key={item.key}
+                                        style={[
+                                            profileStyles.langOptionCard,
+                                            isSelected && profileStyles.langOptionCardActive,
+                                        ]}
+                                        onPress={() => {
+                                            setLanguage(item.key);
+                                            setIsLanguageModalVisible(false);
+                                        }}
+                                    >
+                                        <View style={{ flex: 1 }}>
+                                            <Text style={[profileStyles.langOptionNative, isSelected && { color: colors.primary }]}>
+                                                {item.native}
+                                            </Text>
+                                            <Text style={profileStyles.langOptionSub}>{item.sub}</Text>
+                                        </View>
+
+                                        <View style={[profileStyles.connRadio, isSelected && profileStyles.connRadioActive]}>
+                                            {isSelected && <View style={profileStyles.connRadioDot} />}
+                                        </View>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                    </View>
+                </View>
+            </Modal>
+
+            {/* MODAL 5: NOTIFICATION PREFERENCES */}
+            <Modal
+                visible={isNotificationModalVisible}
+                animationType="slide"
+                transparent={true}
+                onRequestClose={() => setIsNotificationModalVisible(false)}
+            >
+                <View style={profileStyles.modalOverlay}>
+                    <View style={profileStyles.modalSheet}>
+                        <View style={profileStyles.modalHeaderRow}>
+                            <View>
+                                <Text style={profileStyles.modalTitle}>{t("notificationPreferences")}</Text>
+                                <Text style={profileStyles.modalSubtitle}>Customize your alerts and delivery channels</Text>
+                            </View>
+                            <TouchableOpacity
+                                onPress={() => setIsNotificationModalVisible(false)}
+                                style={profileStyles.modalCloseBtn}
+                            >
+                                <Ionicons name="close" size={20} color={colors.text} />
+                            </TouchableOpacity>
+                        </View>
+
+                        <ScrollView contentContainerStyle={{ padding: 18, gap: 12 }}>
+                            {/* Master Toggle */}
+                            <View style={profileStyles.notifToggleRow}>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={profileStyles.notifToggleTitle}>Master Notifications</Text>
+                                    <Text style={profileStyles.notifToggleSub}>Enable or disable all app notifications</Text>
+                                </View>
+                                <Switch
+                                    value={notificationPrefs.master}
+                                    onValueChange={() => toggleNotificationSetting("master")}
+                                    trackColor={{ false: "#CBD5E1", true: colors.primarySoft }}
+                                    thumbColor={notificationPrefs.master ? colors.primary : "#94A3B8"}
+                                />
+                            </View>
+
+                            <View style={s.separator} />
+
+                            {[
+                                {
+                                    key: "billGenerated",
+                                    icon: "receipt-outline",
+                                    title: t("billGeneratedAlerts"),
+                                    desc: "Get notified when your monthly TPCODL invoice is generated",
+                                },
+                                {
+                                    key: "dueDateReminders",
+                                    icon: "alarm-outline",
+                                    title: t("dueDateAlerts"),
+                                    desc: "Timely reminders 3 days and 1 day prior to secure ₹25 early rebate",
+                                },
+                                {
+                                    key: "highUsageAlerts",
+                                    icon: "warning-outline",
+                                    title: t("highUsageAlerts"),
+                                    desc: "Warns when consumption crosses 80% of current tariff slab limit",
+                                },
+                                {
+                                    key: "outageRadar",
+                                    icon: "flash-off-outline",
+                                    title: t("outageAlerts"),
+                                    desc: "Real-time notices of scheduled grid maintenance in your area",
+                                },
+                                {
+                                    key: "whatsappAlerts",
+                                    icon: "logo-whatsapp",
+                                    title: t("whatsappAlerts"),
+                                    desc: "Deliver payment confirmation and invoice PDF via WhatsApp",
+                                },
+                            ].map((item) => (
+                                <View key={item.key} style={profileStyles.notifToggleRow}>
+                                    <View style={profileStyles.notifIconBox}>
+                                        <Ionicons name={item.icon} size={18} color={colors.primary} />
+                                    </View>
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={profileStyles.notifToggleTitle}>{item.title}</Text>
+                                        <Text style={profileStyles.notifToggleSub}>{item.desc}</Text>
+                                    </View>
+                                    <Switch
+                                        value={notificationPrefs.master && notificationPrefs[item.key]}
+                                        disabled={!notificationPrefs.master}
+                                        onValueChange={() => toggleNotificationSetting(item.key)}
+                                        trackColor={{ false: "#CBD5E1", true: colors.primarySoft }}
+                                        thumbColor={notificationPrefs.master && notificationPrefs[item.key] ? colors.primary : "#94A3B8"}
+                                    />
+                                </View>
+                            ))}
+
+                            <TouchableOpacity
+                                style={profileStyles.notifDoneBtn}
+                                onPress={() => setIsNotificationModalVisible(false)}
+                            >
+                                <Text style={profileStyles.notifDoneBtnText}>Done</Text>
+                            </TouchableOpacity>
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }
 
+const profileStyles = StyleSheet.create({
+    heroCard: {
+        alignItems: "center",
+        paddingVertical: 20,
+        backgroundColor: "#fff",
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    avatarWrapper: {
+        position: "relative",
+        marginBottom: 10,
+    },
+    avatarCircle: {
+        width: 76,
+        height: 76,
+        borderRadius: 38,
+        backgroundColor: colors.primarySoft,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 2,
+        borderColor: colors.primary,
+    },
+    avatarText: {
+        fontSize: 26,
+        fontWeight: "900",
+        color: colors.primary,
+    },
+    avatarEditBadge: {
+        position: "absolute",
+        bottom: 0,
+        right: 0,
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        backgroundColor: colors.primary,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 2,
+        borderColor: "#fff",
+    },
+    heroTagsRow: {
+        flexDirection: "row",
+        gap: 6,
+        marginTop: 8,
+    },
+    editProfileBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        backgroundColor: colors.surfaceAlt,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        borderRadius: 20,
+        marginTop: 14,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    editProfileBtnText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: colors.primary,
+    },
+    connectionMetaBox: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 10,
+        padding: 10,
+        marginTop: 10,
+    },
+    connectionMetaItem: {
+        flex: 1,
+        alignItems: "center",
+    },
+    connMetaLabel: {
+        fontSize: 9,
+        color: colors.muted,
+        fontWeight: "700",
+        textTransform: "uppercase",
+    },
+    connMetaVal: {
+        fontSize: 11,
+        fontWeight: "800",
+        color: colors.text,
+        marginTop: 2,
+    },
+    connMetaDivider: {
+        width: 1,
+        height: 24,
+        backgroundColor: "#CBD5E1",
+    },
+    connectionActionRow: {
+        flexDirection: "row",
+        gap: 10,
+        marginTop: 12,
+    },
+    connSwitchBtn: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: colors.surfaceAlt,
+        paddingVertical: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
+    connSwitchBtnText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: colors.primary,
+    },
+    connAddBtn: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        backgroundColor: colors.primary,
+        paddingVertical: 10,
+        borderRadius: 10,
+    },
+    connAddBtnText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: "#fff",
+    },
+    logoutBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+        paddingVertical: 12,
+    },
+    logoutBtnText: {
+        fontSize: 14,
+        fontWeight: "800",
+        color: colors.primary,
+    },
+    dangerDivider: {
+        height: 1,
+        backgroundColor: "#FECDD3",
+        marginVertical: 4,
+    },
+    deleteBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 10,
+    },
+    deleteBtnText: {
+        fontSize: 12,
+        fontWeight: "700",
+        color: "#DC2626",
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: "rgba(0,0,0,0.5)",
+        justifyContent: "flex-end",
+    },
+    modalSheet: {
+        backgroundColor: "#fff",
+        borderTopLeftRadius: 24,
+        borderTopRightRadius: 24,
+        maxHeight: "88%",
+        paddingBottom: 24,
+    },
+    modalHeaderRow: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 20,
+        paddingTop: 18,
+        paddingBottom: 14,
+        borderBottomWidth: 1,
+        borderBottomColor: "#F0F0F0",
+    },
+    modalTitle: {
+        fontSize: 17,
+        fontWeight: "800",
+        color: colors.text,
+    },
+    modalSubtitle: {
+        fontSize: 11,
+        color: colors.muted,
+        marginTop: 1,
+    },
+    modalCloseBtn: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
+        backgroundColor: colors.surfaceAlt,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    inputLabel: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: colors.muted,
+        marginBottom: 4,
+        textTransform: "uppercase",
+    },
+    inputField: {
+        height: 48,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: colors.border,
+        paddingHorizontal: 12,
+        fontSize: 13,
+        color: colors.text,
+        backgroundColor: "#FAFAFA",
+    },
+    modalBtnRow: {
+        flexDirection: "row",
+        gap: 10,
+        marginTop: 10,
+    },
+    modalCancelBtn: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 12,
+        borderRadius: 10,
+        backgroundColor: colors.surfaceAlt,
+    },
+    modalCancelBtnText: {
+        fontSize: 13,
+        fontWeight: "700",
+        color: colors.muted,
+    },
+    modalSaveBtn: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 12,
+        borderRadius: 10,
+        backgroundColor: colors.primary,
+    },
+    modalSaveBtnText: {
+        fontSize: 13,
+        fontWeight: "800",
+        color: "#fff",
+    },
+    connectionSelectCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 12,
+        padding: 12,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+    },
+    connectionSelectCardActive: {
+        backgroundColor: colors.primarySoft,
+        borderColor: colors.primary,
+    },
+    connCardTitle: {
+        fontSize: 13,
+        fontWeight: "800",
+        color: colors.text,
+    },
+    connCardNum: {
+        fontSize: 11,
+        fontWeight: "700",
+        color: colors.primary,
+        marginTop: 2,
+    },
+    connCardDiscom: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 1,
+    },
+    connCardAddress: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 2,
+    },
+    connRadio: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    connRadioActive: {
+        borderColor: colors.primary,
+    },
+    connRadioDot: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: colors.primary,
+    },
+    addNewConnModalBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        paddingVertical: 12,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: colors.primary,
+        borderStyle: "dashed",
+        marginTop: 4,
+    },
+    addNewConnModalBtnText: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.primary,
+    },
+    langOptionCard: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 12,
+        padding: 14,
+        borderWidth: 1.5,
+        borderColor: colors.border,
+    },
+    langOptionCardActive: {
+        backgroundColor: colors.primarySoft,
+        borderColor: colors.primary,
+    },
+    langOptionNative: {
+        fontSize: 14,
+        fontWeight: "800",
+        color: colors.text,
+    },
+    langOptionSub: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 2,
+    },
+    notifToggleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        paddingVertical: 6,
+    },
+    notifIconBox: {
+        width: 34,
+        height: 34,
+        borderRadius: 8,
+        backgroundColor: colors.primarySoft,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    notifToggleTitle: {
+        fontSize: 12,
+        fontWeight: "800",
+        color: colors.text,
+    },
+    notifToggleSub: {
+        fontSize: 10,
+        color: colors.muted,
+        marginTop: 1,
+        lineHeight: 14,
+    },
+    notifDoneBtn: {
+        backgroundColor: colors.primary,
+        borderRadius: 10,
+        paddingVertical: 12,
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: 8,
+    },
+    notifDoneBtnText: {
+        color: "#fff",
+        fontSize: 13,
+        fontWeight: "800",
+    },
+});
 // -------------------- STYLES --------------------
 
 const s = StyleSheet.create({
