@@ -27,27 +27,45 @@ import { useTheme } from '../context/ThemeContext';
 const money = (n) => `₹${n.toLocaleString('en-IN')}`;
 
 function Header({ title, subtitle, icon }) {
+    const { isDark } = useTheme();
     return (
         <View style={s.header}>
-            <View style={s.headerIcon}>
-                <Ionicons name={icon} size={21} color={colors.primary} />
+            <View style={[s.headerIcon, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF' }]}>
+                <Ionicons name={icon} size={20} color={isDark ? '#60A5FA' : '#1E40AF'} />
             </View>
             <View>
-                <Text style={s.heading}>{title}</Text>
-                {subtitle ? <Text style={s.subheading}>{subtitle}</Text> : null}
+                <Text style={[s.heading, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{title}</Text>
+                {subtitle ? <Text style={[s.subheading, { color: isDark ? '#94A3B8' : '#64748B' }]}>{subtitle}</Text> : null}
             </View>
         </View>
     );
 }
 
 function Card({ children, style }) {
-    return <View style={[s.card, style]}>{children}</View>;
+    const { isDark } = useTheme();
+    return (
+        <View
+            style={[
+                s.card,
+                {
+                    backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                    borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                },
+                style,
+            ]}
+        >
+            {children}
+        </View>
+    );
 }
 
-function Tag({ children, color = colors.success, bg = colors.successSoft }) {
+function Tag({ children, color, bg }) {
+    const { isDark } = useTheme();
+    const resolvedColor = color || (isDark ? '#34D399' : '#059669');
+    const resolvedBg = bg || (isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5');
     return (
-        <View style={[s.tag, { backgroundColor: bg }]}>
-            <Text style={{ color, fontSize: 10, fontWeight: '800' }}>
+        <View style={[s.tag, { backgroundColor: resolvedBg }]}>
+            <Text style={{ color: resolvedColor, fontSize: 10, fontWeight: '700', letterSpacing: 0.3 }}>
                 {children}
             </Text>
         </View>
@@ -55,10 +73,11 @@ function Tag({ children, color = colors.success, bg = colors.successSoft }) {
 }
 
 function Action({ title, icon = 'chevron-forward', onPress }) {
+    const { isDark } = useTheme();
     return (
         <Pressable style={s.action} onPress={onPress}>
-            <Text style={s.actionText}>{title}</Text>
-            <Ionicons name={icon} size={17} color={colors.primary} />
+            <Text style={[s.actionText, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>{title}</Text>
+            <Ionicons name={icon} size={16} color={isDark ? '#60A5FA' : '#1E40AF'} />
         </Pressable>
     );
 }
@@ -1067,7 +1086,7 @@ const uploadStyles = StyleSheet.create({
         alignItems: 'center',
         marginTop: 10,
         borderWidth: 1,
-        borderColor: '#FBD0CC',
+        borderColor: colors.border,
     },
     amountHighlightValue: {
         fontSize: 19,
@@ -1641,7 +1660,7 @@ export function BillsScreen() {
                 {billsTab === "smartCompare" && (
                     <>
                         {/* 1. BILL SELECTOR CARDS */}
-                        <Card style={{ backgroundColor: "#FFFDFD", borderColor: "#FBD0CC" }}>
+                        <Card>
                             <View style={s.rowBetween}>
                                 <Text style={s.cardTitle}>✦ {t("selectBillsToCompare")}</Text>
                                 <Tag color={colors.primary} bg={colors.primarySoft}>
@@ -2203,7 +2222,7 @@ const historyStyles = StyleSheet.create({
         padding: 12,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: "#FBD0CC",
+        borderColor: colors.border,
     },
     compareBannerIcon: {
         width: 36,
@@ -2414,7 +2433,7 @@ const historyStyles = StyleSheet.create({
     },
     compareColCardActive: {
         backgroundColor: colors.primarySoft,
-        borderColor: "#FBD0CC",
+        borderColor: colors.borderGlow,
     },
     compareColName: {
         fontSize: 10,
@@ -3557,7 +3576,7 @@ export function InsightsScreen() {
                 {viewTab === "recommendations" && (
                     <>
                         {/* 1. IDENTIFY UNUSUAL CONSUMPTION (ANOMALIES) */}
-                        <Card style={{ backgroundColor: "#FFFDFD", borderColor: "#FBD0CC" }}>
+                        <Card>
                             <View style={s.rowBetween}>
                                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
                                     <Ionicons name="warning" size={19} color={colors.primary} />
@@ -3693,7 +3712,7 @@ export function InsightsScreen() {
                         </Card>
 
                         {/* 2. SUGGEST WAYS TO REDUCE BILLS */}
-                        <Card style={{ backgroundColor: "#FFFBF9", borderColor: "#FBD0CC" }}>
+                        <Card>
                             <View style={s.rowBetween}>
                                 <Text style={s.cardTitle}>✦ {t("waysToReduceBills")}</Text>
                                 <Tag color={colors.primary} bg={colors.primarySoft}>
@@ -4117,7 +4136,7 @@ const dashStyles = StyleSheet.create({
         padding: 12,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: "#FBD0CC",
+        borderColor: colors.border,
     },
     recommendationBannerIcon: {
         width: 36,
@@ -4300,7 +4319,7 @@ const dashStyles = StyleSheet.create({
     },
     comparisonColActive: {
         backgroundColor: colors.primarySoft,
-        borderColor: "#FBD0CC",
+        borderColor: colors.borderGlow,
     },
     comparisonColTitle: {
         fontSize: 11,
@@ -4444,7 +4463,7 @@ const dashStyles = StyleSheet.create({
         padding: 14,
         marginTop: 14,
         borderWidth: 1,
-        borderColor: "#FBD0CC",
+        borderColor: colors.border,
     },
     opportunityTitle: {
         fontSize: 13,
@@ -4505,7 +4524,7 @@ const dashStyles = StyleSheet.create({
         borderRadius: 8,
         marginTop: 6,
         borderWidth: 1,
-        borderColor: "#FBD0CC",
+        borderColor: colors.border,
     },
     anomalyFixBtnActive: {
         backgroundColor: colors.successSoft,
@@ -5578,19 +5597,19 @@ export function ProfileScreen() {
 
     const Row = ({ icon, title, value, onPress, rightElement }) => (
         <Pressable style={s.profileRow} onPress={onPress}>
-            <View style={s.profileIcon}>
-                <Ionicons name={icon} size={19} color={colors.primary} />
+            <View style={[s.profileIcon, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : '#EFF6FF' }]}>
+                <Ionicons name={icon} size={18} color={isDark ? '#60A5FA' : '#1E40AF'} />
             </View>
 
             <View style={{ flex: 1 }}>
-                <Text style={s.bodyStrong}>{title}</Text>
-                {value ? <Text style={s.muted}>{value}</Text> : null}
+                <Text style={[s.bodyStrong, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{title}</Text>
+                {value ? <Text style={[s.muted, { color: isDark ? '#94A3B8' : '#64748B' }]}>{value}</Text> : null}
             </View>
 
             {rightElement ? (
                 rightElement
             ) : (
-                <Ionicons name="chevron-forward" size={18} color={colors.grey} />
+                <Ionicons name="chevron-forward" size={17} color={isDark ? '#64748B' : '#94A3B8'} />
             )}
         </Pressable>
     );
@@ -5795,31 +5814,31 @@ export function ProfileScreen() {
                 </Card>
 
                 {/* 4b. SECURE USER SESSION */}
-                <Card style={{ backgroundColor: "#F0FDF4", borderColor: "#BBF7D0" }}>
+                <Card style={{ backgroundColor: isDark ? 'rgba(16, 185, 129, 0.08)' : '#F0FDF4', borderColor: isDark ? 'rgba(16, 185, 129, 0.25)' : '#BBF7D0' }}>
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#16A34A" }} />
-                            <Text style={{ fontSize: 13, fontWeight: "700", color: "#166534" }}>{t("activeSession")}</Text>
+                            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: isDark ? "#34D399" : "#16A34A" }} />
+                            <Text style={{ fontSize: 13, fontWeight: "700", color: isDark ? "#34D399" : "#166534" }}>{t("activeSession")}</Text>
                         </View>
-                        <Text style={{ fontSize: 10, fontWeight: "700", color: "#16A34A", backgroundColor: "#DCFCE7", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 }}>
+                        <Text style={{ fontSize: 10, fontWeight: "700", color: isDark ? "#34D399" : "#16A34A", backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : "#DCFCE7", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10 }}>
                             TLS 1.3 · 256-Bit
                         </Text>
                     </View>
-                    <Text style={{ fontSize: 11, color: "#15803D" }}>
+                    <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#15803D' }}>
                         {t("sessionToken")}: {session?.token ? session.token.slice(0, 18) + "..." : "Active"}
                     </Text>
-                    <Text style={{ fontSize: 11, color: "#15803D", marginTop: 2 }}>
+                    <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#15803D', marginTop: 2 }}>
                         {t("deviceSession")}: {session?.device || "Linux Mobile / Expo Client"}
                     </Text>
                 </Card>
 
                 {/* 4c. DEMO PROFILES SWITCHER (EVALUATE USER-SPECIFIC DATA) */}
-                <Card style={{ backgroundColor: "#F8FAFC", borderColor: colors.border }}>
+                <Card>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                        <Ionicons name="people-outline" size={18} color={colors.primary} />
-                        <Text style={s.cardTitle}>{t("switchUserTitle")}</Text>
+                        <Ionicons name="people-outline" size={18} color={isDark ? '#60A5FA' : '#1E40AF'} />
+                        <Text style={[s.cardTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{t("switchUserTitle")}</Text>
                     </View>
-                    <Text style={[s.muted, { marginBottom: 12 }]}>{t("switchUserDesc")}</Text>
+                    <Text style={[s.muted, { color: isDark ? '#94A3B8' : '#64748B', marginBottom: 12 }]}>{t("switchUserDesc")}</Text>
 
                     <View style={{ gap: 8 }}>
                         {users.map((u) => {
@@ -5830,11 +5849,15 @@ export function ProfileScreen() {
                                     style={{
                                         flexDirection: "row",
                                         alignItems: "center",
-                                        backgroundColor: isSelected ? "#EFF6FF" : "#FFFFFF",
+                                        backgroundColor: isSelected
+                                            ? (isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF')
+                                            : (isDark ? '#1E293B' : '#F8FAFC'),
                                         padding: 10,
                                         borderRadius: 10,
                                         borderWidth: 1,
-                                        borderColor: isSelected ? colors.primary : "#E2E8F0",
+                                        borderColor: isSelected
+                                            ? (isDark ? '#60A5FA' : '#1E40AF')
+                                            : (isDark ? '#334155' : '#E2E8F0'),
                                     }}
                                     onPress={() => {
                                         if (!isSelected) {
@@ -5851,24 +5874,26 @@ export function ProfileScreen() {
                                         width: 32,
                                         height: 32,
                                         borderRadius: 16,
-                                        backgroundColor: isSelected ? colors.primary : "#E2E8F0",
+                                        backgroundColor: isSelected
+                                            ? (isDark ? '#2563EB' : '#1E40AF')
+                                            : (isDark ? '#334155' : '#E2E8F0'),
                                         alignItems: "center",
                                         justifyContent: "center",
                                     }}>
-                                        <Text style={{ fontSize: 12, fontWeight: "700", color: isSelected ? "#FFFFFF" : "#475569" }}>
+                                        <Text style={{ fontSize: 12, fontWeight: "700", color: isSelected ? "#FFFFFF" : (isDark ? '#CBD5E1' : '#475569') }}>
                                             {u.avatar}
                                         </Text>
                                     </View>
 
                                     <View style={{ flex: 1, marginLeft: 10 }}>
-                                        <Text style={{ fontSize: 13, fontWeight: "700", color: "#1E293B" }}>{u.name}</Text>
-                                        <Text style={{ fontSize: 11, color: colors.textSecondary }}>{u.consumerNumber + " • " + u.role}</Text>
+                                        <Text style={{ fontSize: 13, fontWeight: "700", color: isDark ? '#F8FAFC' : '#1E293B' }}>{u.name}</Text>
+                                        <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>{u.consumerNumber + " • " + u.role}</Text>
                                     </View>
 
                                     {isSelected ? (
-                                        <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+                                        <Ionicons name="checkmark-circle" size={18} color={isDark ? '#60A5FA' : '#1E40AF'} />
                                     ) : (
-                                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                                        <Ionicons name="chevron-forward" size={16} color={isDark ? '#64748B' : '#94A3B8'} />
                                     )}
                                 </TouchableOpacity>
                             );
@@ -5949,16 +5974,16 @@ export function ProfileScreen() {
                 </Card>
 
                 {/* 5. LOGOUT & DANGER ZONE */}
-                <Card style={{ backgroundColor: "#FFF5F5", borderColor: "#FBD0CC" }}>
+                <Card style={{ backgroundColor: isDark ? 'rgba(239, 68, 68, 0.08)' : '#FEF2F2', borderColor: isDark ? 'rgba(239, 68, 68, 0.25)' : '#FECDD3' }}>
                     <TouchableOpacity
                         style={profileStyles.logoutBtn}
                         onPress={handleLogout}
                     >
-                        <Ionicons name="log-out-outline" size={19} color={colors.primary} />
-                        <Text style={profileStyles.logoutBtnText}>{t("logout")}</Text>
+                        <Ionicons name="log-out-outline" size={18} color="#EF4444" />
+                        <Text style={[profileStyles.logoutBtnText, { color: '#EF4444' }]}>{t("logout")}</Text>
                     </TouchableOpacity>
 
-                    <View style={profileStyles.dangerDivider} />
+                    <View style={[profileStyles.dangerDivider, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.2)' : '#FECDD3' }]} />
 
                     <TouchableOpacity
                         style={profileStyles.deleteBtn}

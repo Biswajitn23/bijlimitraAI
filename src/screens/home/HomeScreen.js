@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import {
     View,
     Text,
@@ -11,16 +10,15 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import colors from '../../theme/colors';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { NotificationsModal, CalculatorModal, ConnectionsModal, OfflineStatusBanner } from '../../components/FeatureModals';
 import { useTheme } from '../../context/ThemeContext';
-import { AnimatedElectricMeter, LiveGridWave, FloatingElectricSpark } from '../../components/EnergyGraphics';
+import { AnimatedElectricMeter, LiveGridWave } from '../../components/EnergyGraphics';
 
 const homeTranslations = {
     English: {
-        greeting: 'Namaste, Rajesh!',
+        greeting: 'Namaste',
         meterActive: 'Meter Active',
         currentBill: 'CURRENT BILL DUE',
         daysLeft: '5 days left',
@@ -57,7 +55,7 @@ const homeTranslations = {
         consumer: 'Consumer ID',
     },
     Hindi: {
-        greeting: 'नमस्ते, राजेश!',
+        greeting: 'नमस्ते',
         meterActive: 'मीटर चालू',
         currentBill: 'वर्तमान बिल बकाया',
         daysLeft: '5 दिन बाकी',
@@ -94,100 +92,54 @@ const homeTranslations = {
         consumer: 'उपभोक्ता ID',
     },
     Odia: {
-        greeting: 'ନମସ୍କାର, ରାଜେଶ!',
+        greeting: 'ନମସ୍କାର',
         meterActive: 'ମିଟର ଚାଲୁ ଅଛି',
         currentBill: 'ବର୍ତ୍ତମାନର ବକେୟା ବିଲ୍',
         daysLeft: '5 ଦିନ ବାକି',
-        dueDate: 'ଶେଷ ତାରିଖ',
+        dueDate: 'ଦେୟ ତାରିଖ',
         billingCycle: 'ବିଲିଂ ଅବଧି',
-        dailyAverage: 'ଦୈନିକ ହାରାହାରି',
+        dailyAverage: 'ହାରାହାରି ଦୈନିକ',
         unitsDay: 'ୟୁନିଟ୍/ଦିନ',
         lower: '8% କମ୍',
-        payNow: 'UPI ମାଧ୍ୟମରେ ପେମେଣ୍ଟ',
+        payNow: 'UPI ମାଧ୍ୟମରେ ପ୍ରଦାନ କରନ୍ତୁ',
         breakdown: 'AI ବିଲ୍ ବିବରଣୀ',
         scanUpload: 'ବିଲ୍ ସ୍କାନ୍ ଏବଂ ଅପଲୋଡ୍',
-        scanDescription: 'ବିଜୁଳିମିତ୍ରକୁ ଆପଣଙ୍କ ମିଟର ରିଡିଂ, ଟାରିଫ୍ ସ୍ଲାବ୍ ଏବଂ ବିଲ୍ ବିବରଣୀ ପଢ଼ିବାକୁ ଦିଅନ୍ତୁ।',
-        takePhoto: 'ଫଟୋ ନିଅନ୍ତୁ',
+        scanDescription: 'ବିଜୁଳିମିତ୍ରକୁ ମିଟର ରିଡିଂ, ଟାରିଫ୍ ସ୍ଲାବ୍ ଓ ବିଲ୍ ବିବରଣୀ ପଢ଼ିବାକୁ ଦିଅନ୍ତୁ।',
+        takePhoto: 'ଫଟୋ ଉଠାନ୍ତୁ',
         uploadPdf: 'PDF ଅପଲୋଡ୍',
         quickServices: 'ତ୍ୱରିତ ସେବା',
-        selfCare: 'TPCODL ସେଲ୍ଫ୍-କେୟାର',
+        selfCare: 'TPCODL ସେଲ୍ଫ-କେୟାର',
         tariff: 'ଟାରିଫ୍ ସ୍ଲାବ୍',
-        currentSlab: 'ବର୍ତ୍ତମାନ: ସ୍ଲାବ୍ 3',
-        solar: 'ସୋଲାର୍ କାଲକୁଲେଟର୍',
+        currentSlab: 'ଚଳିତ: ସ୍ଲାବ୍ 3',
+        solar: 'ସୌର କାଲକୁଲେଟର',
         solarSave: '60% ପର୍ଯ୍ୟନ୍ତ ସଞ୍ଚୟ',
-        outage: 'ବିଦ୍ୟୁତ୍ ବିଭ୍ରାଟ ସୂଚନା',
-        noOutage: 'କୌଣସି ବିଦ୍ୟୁତ୍ କାଟ୍ ନାହିଁ',
+        outage: 'ବିଦ୍ୟୁତ୍ କାଟ ସୂଚନା',
+        noOutage: 'କୌଣସି କାଟ ସୂଚନା ନାହିଁ',
         meterCheck: 'ମିଟର ଯାଞ୍ଚ',
-        meterVerify: 'OCR ଯାଞ୍ଚ',
-        recentActivity: 'ସାମ୍ପ୍ରତିକ କାର୍ଯ୍ୟକଳାପ ଏବଂ ସତର୍କତା',
-        viewAll: 'ସବୁ ଦେଖନ୍ତୁ',
-        tariffAlert: 'ଟାରିଫ୍ ସ୍ଲାବ୍ ସତର୍କତା',
-        tariffMessage: '300 ୟୁନିଟ୍ ପରେ ଆପଣ ସ୍ଲାବ୍ 3 (₹6.20/ୟୁନିଟ୍) ରେ ପହଞ୍ଚିଛନ୍ତି।',
+        meterVerify: 'OCR ମାଧ୍ୟମରେ ଯାଞ୍ଚ',
+        recentActivity: 'ସାମ୍ପ୍ରତିକ କାର୍ଯ୍ୟକଳାପ ଓ ଆଲର୍ଟ',
+        viewAll: 'ସମସ୍ତ ଦେଖନ୍ତୁ',
+        tariffAlert: 'ଟାରିଫ୍ ସ୍ଲାବ୍ ଆଲର୍ଟ',
+        tariffMessage: '300 ୟୁନିଟ୍ ପରେ ଆପଣ ସ୍ଲାବ୍ 3 (₹6.20/ୟୁନିଟ୍) ରେ ପ୍ରବେଶ କଲେ।',
         billPaid: 'ବିଲ୍ ପୈଠ ହୋଇଛି · ₹2,690.00',
         paidMessage: '20 Sep 2026 ରେ PhonePe ମାଧ୍ୟମରେ ପୈଠ ହୋଇଛି। ରସିଦ ଉପଲବ୍ଧ।',
         success: 'ସଫଳ',
-        footer: 'ନମୁନା ତଥ୍ୟ · ଆପଣଙ୍କ ବିଦ୍ୟୁତ୍ ପ୍ରଦାନକାରୀଙ୍କ ସହ ବିଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ',
+        footer: 'ନମୁନା ତଥ୍ୟ · ଆପଣଙ୍କ ବିଦ୍ୟୁତ ବିତରଣ କମ୍ପାନୀ ସହିତ ଯାଞ୍ଚ କରନ୍ତୁ',
         active: 'ସକ୍ରିୟ',
         consumer: 'ଉପଭୋକ୍ତା ID',
     },
 };
 
-function SectionTitle({ title, action, onPress }) {
-    return (
-        <View style={s.sectionHead}>
-            <Text style={s.sectionTitle}>{title}</Text>
-            {action ? (
-                <Pressable onPress={onPress}>
-                    <Text style={s.actionText}>{action}</Text>
-                </Pressable>
-            ) : null}
-        </View>
-    );
-}
-
-function Pill({ children, bg = colors.surfaceAlt, color = colors.text }) {
-    return (
-        <View style={[s.pill, { backgroundColor: bg }]}>
-            <Text style={[s.pillText, { color }]}>{children}</Text>
-        </View>
-    );
-}
-
-function QuickCard({ icon, title, subtitle, tint = colors.surfaceAlt, onPress }) {
-    return (
-        <Pressable
-            onPress={onPress}
-            style={({ pressed }) => [
-                s.quickCard,
-                pressed && { opacity: 0.75 },
-            ]}
-        >
-            <View style={[s.quickIcon, { backgroundColor: tint }]}>
-                <Ionicons name={icon} size={21} color={colors.primary} />
-            </View>
-            <Text style={s.quickTitle}>{title}</Text>
-            <Text style={s.quickSub}>{subtitle}</Text>
-        </Pressable>
-    );
-}
-
 export default function HomeScreen({ navigation }) {
     const { language, setLanguage } = useLanguage();
     const { currentUser, userSpecificData } = useAuth();
-    const { colors: themeColors, isDark } = useTheme();
-    const [isNotifModalVisible, setIsNotifModalVisible] = React.useState(false);
-    const [isCalcModalVisible, setIsCalcModalVisible] = React.useState(false);
-    const [isConnModalVisible, setIsConnModalVisible] = React.useState(false);
-    const [notifFilter, setNotifFilter] = React.useState("all");
+    const { colors, isDark } = useTheme();
+    const [isNotifModalVisible, setIsNotifModalVisible] = useState(false);
+    const [isCalcModalVisible, setIsCalcModalVisible] = useState(false);
+    const [isConnModalVisible, setIsConnModalVisible] = useState(false);
+    const [notifFilter, setNotifFilter] = useState('all');
 
-    const firstName = currentUser?.name ? currentUser.name.split(" ")[0] : "Consumer";
-    const userGreeting =
-        language === "Odia"
-            ? `ନମସ୍କାର, ${firstName}!`
-            : language === "Hindi"
-            ? `नमस्ते, ${firstName}!`
-            : `Namaste, ${firstName}!`;
-
+    const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Consumer';
     const tr = homeTranslations[language] || homeTranslations.English;
 
     const notify = (title) =>
@@ -196,378 +148,435 @@ export default function HomeScreen({ navigation }) {
             'This frontend preview uses sample data. This feature will be connected later.'
         );
 
-    const languages = [
-        { label: 'English', value: 'English' },
-        { label: 'हिन्दी', value: 'Hindi' },
-        { label: 'ଓଡ଼ିଆ', value: 'Odia' },
-    ];
+    const toggleLanguage = () => {
+        if (language === 'English') setLanguage('Hindi');
+        else if (language === 'Hindi') setLanguage('Odia');
+        else setLanguage('English');
+    };
 
     return (
-        <SafeAreaView style={s.root} edges={['top']}>
-            <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+        <SafeAreaView style={[styles.root, { backgroundColor: isDark ? '#0B0F19' : '#F8FAFC' }]} edges={['top']}>
+            <StatusBar
+                barStyle={isDark ? 'light-content' : 'dark-content'}
+                backgroundColor={isDark ? '#0B0F19' : '#F8FAFC'}
+            />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={s.content}
+                contentContainerStyle={styles.content}
             >
-                {/* TOP BAR */}
-                <View style={s.topbar}>
-                    <View style={s.brandMark}>
-                        <Ionicons name="flash" size={19} color="#fff" />
-                    </View>
-
-                    <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={s.brand}>BijliMitra AI</Text><FloatingElectricSpark size={16} color={isDark ? '#38BDF8' : '#F59E0B'} /></View>
-                        <Text style={s.brandSub}>SMART ENERGY COMPANION</Text>
-                    </View>
-
+                {/* 1. TOP APP BAR */}
+                <View style={[styles.topbar, { borderBottomColor: isDark ? '#1E293B' : '#E2E8F0' }]}>
                     <Pressable
-                        style={s.topIcon}
-                        onPress={() => { setNotifFilter("all"); setIsNotifModalVisible(true); }}
+                        style={[styles.avatarButton, { backgroundColor: isDark ? '#1E293B' : '#EFF6FF', borderColor: isDark ? '#334155' : '#DBEAFE' }]}
+                        onPress={() => navigation.navigate('Profile')}
                     >
-                        <Ionicons
-                            name="notifications-outline"
-                            size={22}
-                            color={colors.text}
-                        />
-                    </Pressable>
-
-                    <Pressable style={s.avatar} onPress={() => navigation.navigate("Profile")}>
-                        <Text style={{ fontSize: 13, fontWeight: "700", color: colors.primary }}>
-                            {currentUser?.avatar || "BM"}
+                        <Text style={[styles.avatarText, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                            {currentUser?.avatar || 'BM'}
                         </Text>
                     </Pressable>
-                </View>
 
-                {/* GREETING */}
-                <View style={s.greetingRow}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={s.greeting}>
-                            {userGreeting}{' '}
-                            <Text style={{ color: colors.secondary }}>👋</Text>
+                    <View style={styles.topInfo}>
+                        <Text style={[styles.greetingText, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            {tr.greeting}, {firstName}
                         </Text>
-                        <Pressable onPress={() => setIsConnModalVisible(true)} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                            <Text style={s.consumer}>
-                                {tr.consumer}: {currentUser?.consumerNumber || "10084729104"}
+                        <Pressable
+                            style={styles.consumerRow}
+                            onPress={() => setIsConnModalVisible(true)}
+                        >
+                            <Text style={[styles.consumerNumber, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                                {currentUser?.consumerNumber || '10084729104'}
                             </Text>
-                            <View style={{ backgroundColor: "#EFF6FF", paddingHorizontal: 6, paddingVertical: 1, borderRadius: 4 }}>
-                                <Text style={{ fontSize: 9, fontWeight: "700", color: colors.primary }}>Manage ▾</Text>
+                            <View style={[styles.discomPill, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF' }]}>
+                                <Text style={[styles.discomPillText, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                                    {(currentUser?.discom?.split(' ')[0] || 'TPCODL')} ▾
+                                </Text>
                             </View>
                         </Pressable>
                     </View>
 
-                    <Pill bg={colors.successSoft} color={colors.success}>
-                        ● {tr.meterActive}
-                    </Pill>
+                    <View style={styles.topActions}>
+                        <Pressable
+                            style={[styles.langChip, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
+                            onPress={toggleLanguage}
+                        >
+                            <Ionicons name="globe-outline" size={14} color={isDark ? '#38BDF8' : '#1E40AF'} />
+                            <Text style={[styles.langChipText, { color: isDark ? '#38BDF8' : '#1E40AF' }]}>
+                                {language === 'English' ? 'EN' : language === 'Hindi' ? 'हिन्दी' : 'ଓଡ଼ିଆ'}
+                            </Text>
+                        </Pressable>
+
+                        <Pressable
+                            style={[styles.iconButton, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
+                            onPress={() => {
+                                setNotifFilter('all');
+                                setIsNotifModalVisible(true);
+                            }}
+                        >
+                            <Ionicons
+                                name="notifications-outline"
+                                size={19}
+                                color={isDark ? '#F8FAFC' : '#0F172A'}
+                            />
+                            <View style={styles.notifBadge} />
+                        </Pressable>
+                    </View>
                 </View>
 
                 <OfflineStatusBanner />
 
-                {/* GLOBAL LANGUAGE SELECTOR */}
-                <View style={s.languageRow}>
-                    {languages.map((item) => (
-                        <Pressable
-                            key={item.value}
-                            onPress={() => setLanguage(item.value)}
-                            style={[
-                                s.languageChip,
-                                language === item.value && s.languageActive,
-                            ]}
-                        >
-                            <Text
-                                style={[
-                                    s.languageText,
-                                    language === item.value && { color: '#fff' },
-                                ]}
-                            >
-                                {item.label}
+                {/* 2. CURRENT BILL HERO CARD */}
+                <View
+                    style={[
+                        styles.heroBillCard,
+                        {
+                            backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                            borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                        },
+                    ]}
+                >
+                    {/* Top Row Status */}
+                    <View style={styles.billHeaderRow}>
+                        <View style={[styles.tagBadge, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : '#EFF6FF' }]}>
+                            <Ionicons name="flash" size={12} color={isDark ? '#60A5FA' : '#1E40AF'} />
+                            <Text style={[styles.tagBadgeText, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                                {(currentUser?.tariffCategory || 'DOMESTIC LT')} · {tr.active}
                             </Text>
-                        </Pressable>
-                    ))}
-                </View>
-
-                {/* CURRENT BILL */}
-                <View style={s.billCard}>
-                    <View style={s.billTop}>
-                        <View style={s.billTopLeft}>
-                            <Ionicons name="flash" size={17} color="#fff" />
-                            <Text style={s.billTopText}> {(currentUser?.discom?.split(" ")[0] || "TPCODL") + " " + (currentUser?.tariffCategory || "DOMESTIC LT")}</Text>
                         </View>
 
-                        <Pill bg="#E7F7E9" color={colors.success}>
-                            ● {tr.active}
-                        </Pill>
+                        <View style={[styles.dueBadge, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7' }]}>
+                            <Ionicons name="time-outline" size={12} color="#D97706" />
+                            <Text style={styles.dueBadgeText}>{tr.daysLeft}</Text>
+                        </View>
                     </View>
 
-                    <View style={s.billBody}>
-                        <View style={s.dueRow}>
-                            <Text style={s.eyebrow}>{tr.currentBill}</Text>
-                            <Pill bg="#FFE2DC" color={colors.primary}>
-                                ◷ {tr.daysLeft}
-                            </Pill>
-                        </View>
-
-                        <Text style={s.amount}>
-                            {userSpecificData?.stats?.currentMonthAmount || "₹1,248.00"}
+                    {/* Amount & Due Date */}
+                    <View style={styles.amountSection}>
+                        <Text style={[styles.billLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            {tr.currentBill}
                         </Text>
-
-                        <Text style={s.dueDate}>
-                            {tr.dueDate}: 19 Nov 2026
-                        </Text>
-
-                        <View style={s.usageBox}>
-                            <View>
-                                <Text style={s.smallLabel}>{tr.billingCycle}</Text>
-                                <Text style={s.usageValue}>01 Oct – 31 Oct 2026</Text>
-                            </View>
-
-                            <View style={{ alignItems: 'flex-end' }}>
-                                <Text style={s.kwh}>
-                                    {userSpecificData?.stats?.currentMonthUnits || 240} <Text style={s.smallLabel}>kWh</Text>
-                                </Text>
-                                <Text style={s.usageDown}>↘ {tr.lower}</Text>
-                            </View>
-                        </View>
-
-                        <View style={s.dailyRow}>
-                            <Text style={s.dailyText}>
-                                ▥ {tr.dailyAverage}: 10.4 {tr.unitsDay}
+                        <View style={styles.amountRow}>
+                            <Text style={[styles.billAmount, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                {userSpecificData?.stats?.currentMonthAmount || '₹1,248.00'}
                             </Text>
-                            <View style={s.spark}>
-                                <View style={s.sparkLine} />
-                            </View>
+                            <Text style={[styles.rebateNote, { color: '#059669' }]}>
+                                Save ₹24.96 if paid before due date
+                            </Text>
+                        </View>
+                        <Text style={[styles.dueDateText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            {tr.dueDate}: <Text style={{ fontWeight: '700', color: isDark ? '#F8FAFC' : '#0F172A' }}>19 Nov 2026</Text> (Cycle: 01 Oct – 31 Oct)
+                        </Text>
+                    </View>
+
+                    {/* Metrics Bar */}
+                    <View style={[styles.billMetricsRow, { backgroundColor: isDark ? '#0B0F19' : '#F8FAFC', borderColor: isDark ? '#1E293B' : '#EEF2F6' }]}>
+                        <View style={styles.billMetricItem}>
+                            <Text style={[styles.billMetricLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Consumption</Text>
+                            <Text style={[styles.billMetricValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                {userSpecificData?.stats?.currentMonthUnits || 240} <Text style={styles.metricUnit}>kWh</Text>
+                            </Text>
+                            <Text style={[styles.billMetricSub, { color: '#059669' }]}>↘ {tr.lower}</Text>
                         </View>
 
+                        <View style={[styles.billMetricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
+
+                        <View style={styles.billMetricItem}>
+                            <Text style={[styles.billMetricLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>{tr.dailyAverage}</Text>
+                            <Text style={[styles.billMetricValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                10.4 <Text style={styles.metricUnit}>u/day</Text>
+                            </Text>
+                            <Text style={[styles.billMetricSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>Normal pace</Text>
+                        </View>
+
+                        <View style={[styles.billMetricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
+
+                        <View style={styles.billMetricItem}>
+                            <Text style={[styles.billMetricLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Active Slab</Text>
+                            <Text style={[styles.billMetricValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                Slab 3
+                            </Text>
+                            <Text style={[styles.billMetricSub, { color: '#D97706' }]}>₹6.20/unit</Text>
+                        </View>
+                    </View>
+
+                    {/* Action Buttons */}
+                    <View style={styles.billActionsRow}>
                         <Pressable
-                            style={s.payButton}
-                            onPress={() => notify('Pay bill')}
+                            style={[styles.primaryPayBtn, { backgroundColor: isDark ? '#2563EB' : '#1E40AF' }]}
+                            onPress={() => notify('Pay bill via UPI')}
                         >
-                            <Ionicons name="wallet-outline" size={20} color="#fff" />
-                            <Text style={s.payText}>{tr.payNow}</Text>
-                            <Text style={s.payBadge}>GPay · PhonePe</Text>
+                            <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
+                            <Text style={styles.primaryPayBtnText}>{tr.payNow}</Text>
                         </Pressable>
 
                         <Pressable
-                            style={s.breakdownButton}
+                            style={[
+                                styles.secondaryBtn,
+                                {
+                                    backgroundColor: isDark ? '#1E293B' : '#EFF6FF',
+                                    borderColor: isDark ? '#334155' : '#DBEAFE',
+                                },
+                            ]}
                             onPress={() => notify('AI Bill Breakdown')}
                         >
-                            <Ionicons name="sparkles" size={18} color={colors.primary} />
-                            <Text style={s.breakdownText}>{tr.breakdown}</Text>
-                            <Ionicons name="arrow-forward" size={18} color={colors.text} />
+                            <Ionicons name="sparkles-outline" size={17} color={isDark ? '#60A5FA' : '#1E40AF'} />
+                            <Text style={[styles.secondaryBtnText, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                                {tr.breakdown}
+                            </Text>
                         </Pressable>
                     </View>
                 </View>
 
-                {/* LIVE SMART METER ANIMATION GRAPHIC */}
+                {/* 3. EXECUTIVE SMART METER TELEMETRY */}
                 <AnimatedElectricMeter
-                    consumerNumber={currentUser?.consumerNumber || "10084729104"}
+                    consumerNumber={currentUser?.consumerNumber || '10084729104'}
                     reading={userSpecificData?.bills?.[0]?.currReading || 14788}
                     units={userSpecificData?.stats?.currentMonthUnits || 240}
-                    status="ACTIVE · 50Hz"
+                    status="ACTIVE"
                 />
 
-                {/* SCAN AND UPLOAD */}
-                <View style={s.scanCard}>
-                    <View style={s.scanIcon}>
-                        <Ionicons name="scan-outline" size={28} color="#fff" />
-                    </View>
-
-                    <View style={{ flex: 1 }}>
-                        <View style={s.scanTitleRow}>
-                            <Text style={s.scanTitle}>{tr.scanUpload}</Text>
-                            <Pill bg={colors.primary} color="#fff">FAST AI</Pill>
-                        </View>
-
-                        <Text style={s.scanDescription}>
-                            {tr.scanDescription}
-                        </Text>
-
-                        <View style={s.scanActions}>
-                            <Pressable
-                                style={s.cameraButton}
-                                onPress={() => notify('Take Photo')}
-                            >
-                                <Ionicons name="camera-outline" size={16} color="#fff" />
-                                <Text style={s.cameraText}>{tr.takePhoto}</Text>
-                            </Pressable>
-
-                            <Pressable
-                                style={s.uploadButton}
-                                onPress={() => notify('Upload PDF')}
-                            >
-                                <Ionicons
-                                    name="document-attach-outline"
-                                    size={16}
-                                    color={colors.text}
-                                />
-                                <Text style={s.uploadText}>{tr.uploadPdf}</Text>
-                            </Pressable>
-                        </View>
-                    </View>
-                </View>
-
-                {/* QUICK SERVICES */}
-                <SectionTitle
-                    title={tr.quickServices}
-                    action={tr.selfCare}
-                    onPress={() => notify('Self-care services')}
-                />
-
-                <View style={s.quickGrid}>
-                    <QuickCard
-                        icon="speedometer-outline"
-                        title={tr.tariff}
-                        subtitle={tr.currentSlab}
-                        onPress={() => setIsCalcModalVisible(true)}
-                    />
-
-                    <QuickCard
-                        icon="sunny-outline"
-                        title={tr.solar}
-                        subtitle={tr.solarSave}
-                        tint="#FFE0D7"
-                        onPress={() => setIsCalcModalVisible(true)}
-                    />
-
-                    <QuickCard
-                        icon="flash-off-outline"
-                        title={tr.outage}
-                        subtitle={tr.noOutage}
-                        onPress={() => { setNotifFilter("outage"); setIsNotifModalVisible(true); }}
-                    />
-
-                    <QuickCard
-                        icon="qr-code-outline"
-                        title={tr.meterCheck}
-                        subtitle={tr.meterVerify}
-                        onPress={() => notify('Meter Check')}
-                    />
-                </View>
-
-                {/* LIVE GRID TELEMETRY ANIMATION */}
-                <LiveGridWave frequency="50.02 Hz" voltage="231.8 V" />
-
-                {/* AI RECOMMENDATIONS CALLOUT BANNER */}
-                <Pressable
-                    style={{
-                        backgroundColor: '#FFF1F2',
-                        borderRadius: 14,
-                        padding: 14,
-                        marginTop: 14,
-                        marginBottom: 6,
-                        borderWidth: 1,
-                        borderColor: '#FECDD3',
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 12,
-                    }}
-                    onPress={() => navigation?.navigate?.('Insights')}
+                {/* 4. INSTANT SMART BILL SCAN & UPLOAD */}
+                <View
+                    style={[
+                        styles.scanBanner,
+                        {
+                            backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                            borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                        },
+                    ]}
                 >
-                    <View
-                        style={{
-                            width: 38,
-                            height: 38,
-                            borderRadius: 19,
-                            backgroundColor: colors.primary,
-                            alignItems: 'center',
-                            justifyContent: 'center',
+                    <View style={styles.scanLeft}>
+                        <View style={[styles.scanIconWrap, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF' }]}>
+                            <Ionicons name="scan" size={22} color={isDark ? '#60A5FA' : '#1E40AF'} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                            <View style={styles.scanHeaderTitleRow}>
+                                <Text style={[styles.scanTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                    {tr.scanUpload}
+                                </Text>
+                                <View style={[styles.fastAiPill, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5' }]}>
+                                    <Text style={[styles.fastAiText, { color: isDark ? '#34D399' : '#059669' }]}>FAST OCR</Text>
+                                </View>
+                            </View>
+                            <Text style={[styles.scanDescription, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                                {tr.scanDescription}
+                            </Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.scanActionsRow}>
+                        <Pressable
+                            style={[styles.scanActionBtn, { backgroundColor: isDark ? '#1E293B' : '#0F172A' }]}
+                            onPress={() => notify('Take Photo')}
+                        >
+                            <Ionicons name="camera-outline" size={15} color="#FFFFFF" />
+                            <Text style={styles.scanActionBtnText}>{tr.takePhoto}</Text>
+                        </Pressable>
+
+                        <Pressable
+                            style={[
+                                styles.scanActionBtnSecondary,
+                                {
+                                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
+                                    borderColor: isDark ? '#334155' : '#CBD5E1',
+                                },
+                            ]}
+                            onPress={() => notify('Upload PDF')}
+                        >
+                            <Ionicons name="document-attach-outline" size={15} color={isDark ? '#F8FAFC' : '#0F172A'} />
+                            <Text style={[styles.scanActionBtnSecondaryText, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                {tr.uploadPdf}
+                            </Text>
+                        </Pressable>
+                    </View>
+                </View>
+
+                {/* 5. QUICK SERVICES GRID */}
+                <View style={styles.sectionHeaderRow}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                        {tr.quickServices}
+                    </Text>
+                    <Pressable onPress={() => notify('Self-care services')}>
+                        <Text style={[styles.sectionLink, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                            {tr.selfCare}
+                        </Text>
+                    </Pressable>
+                </View>
+
+                <View style={styles.quickGrid}>
+                    <Pressable
+                        style={[
+                            styles.quickTile,
+                            {
+                                backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                                borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                            },
+                        ]}
+                        onPress={() => setIsCalcModalVisible(true)}
+                    >
+                        <View style={[styles.quickTileIcon, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.12)' : '#EFF6FF' }]}>
+                            <Ionicons name="calculator-outline" size={20} color={isDark ? '#60A5FA' : '#1E40AF'} />
+                        </View>
+                        <Text style={[styles.quickTileTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{tr.tariff}</Text>
+                        <Text style={[styles.quickTileSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>{tr.currentSlab}</Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={[
+                            styles.quickTile,
+                            {
+                                backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                                borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                            },
+                        ]}
+                        onPress={() => setIsCalcModalVisible(true)}
+                    >
+                        <View style={[styles.quickTileIcon, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FEF3C7' }]}>
+                            <Ionicons name="sunny-outline" size={20} color="#D97706" />
+                        </View>
+                        <Text style={[styles.quickTileTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{tr.solar}</Text>
+                        <Text style={[styles.quickTileSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>{tr.solarSave}</Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={[
+                            styles.quickTile,
+                            {
+                                backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                                borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                            },
+                        ]}
+                        onPress={() => {
+                            setNotifFilter('outage');
+                            setIsNotifModalVisible(true);
                         }}
                     >
-                        <Ionicons name="sparkles" size={20} color="#fff" />
+                        <View style={[styles.quickTileIcon, { backgroundColor: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEE2E2' }]}>
+                            <Ionicons name="flash-off-outline" size={20} color="#DC2626" />
+                        </View>
+                        <Text style={[styles.quickTileTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{tr.outage}</Text>
+                        <Text style={[styles.quickTileSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>{tr.noOutage}</Text>
+                    </Pressable>
+
+                    <Pressable
+                        style={[
+                            styles.quickTile,
+                            {
+                                backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                                borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                            },
+                        ]}
+                        onPress={() => notify('Meter Reading Self-Verify')}
+                    >
+                        <View style={[styles.quickTileIcon, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5' }]}>
+                            <Ionicons name="checkmark-done-circle-outline" size={20} color="#059669" />
+                        </View>
+                        <Text style={[styles.quickTileTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{tr.meterCheck}</Text>
+                        <Text style={[styles.quickTileSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>{tr.meterVerify}</Text>
+                    </Pressable>
+                </View>
+
+                {/* 6. GRID TELEMETRY STABILITY FEED */}
+                <LiveGridWave frequency="50.02 Hz" voltage="231.8 V" />
+
+                {/* 7. AI ADVISORY CALLOUT */}
+                <Pressable
+                    style={[
+                        styles.aiAdvisoryCard,
+                        {
+                            backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                            borderColor: isDark ? 'rgba(59, 130, 246, 0.3)' : '#DBEAFE',
+                        },
+                    ]}
+                    onPress={() => navigation?.navigate?.('Insights')}
+                >
+                    <View style={[styles.aiIconBadge, { backgroundColor: isDark ? 'rgba(59, 130, 246, 0.15)' : '#EFF6FF' }]}>
+                        <Ionicons name="sparkles" size={18} color={isDark ? '#60A5FA' : '#1E40AF'} />
                     </View>
                     <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <Text style={{ fontSize: 13, fontWeight: '800', color: colors.primary }}>
-                                AI Recommendations & Anomalies
+                            <Text style={[styles.aiAdvisoryTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                                AI Consumption Advisory
                             </Text>
-                            <View style={{ backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8 }}>
-                                <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>3 New</Text>
+                            <View style={[styles.newBadge, { backgroundColor: isDark ? '#2563EB' : '#1E40AF' }]}>
+                                <Text style={styles.newBadgeText}>3 New</Text>
                             </View>
                         </View>
-                        <Text style={{ fontSize: 11, color: colors.muted, marginTop: 2 }}>
-                            Weekend surge detected · Save up to ₹2,520/mo
+                        <Text style={[styles.aiAdvisorySub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            Save up to ₹320 this cycle with 2 off-peak adjustments
                         </Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+                    <Ionicons name="chevron-forward" size={18} color={isDark ? '#94A3B8' : '#64748B'} />
                 </Pressable>
 
-                {/* RECENT ACTIVITY */}
-                <SectionTitle
-                    title={tr.recentActivity}
-                    action={tr.viewAll}
-                    onPress={() => navigation?.navigate?.('Bills')}
-                />
+                {/* 8. RECENT ACTIVITY & ALERTS */}
+                <View style={styles.sectionHeaderRow}>
+                    <Text style={[styles.sectionHeading, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                        {tr.recentActivity}
+                    </Text>
+                    <Pressable onPress={() => navigation?.navigate?.('Bills')}>
+                        <Text style={[styles.sectionLink, { color: isDark ? '#60A5FA' : '#1E40AF' }]}>
+                            {tr.viewAll}
+                        </Text>
+                    </Pressable>
+                </View>
 
-                <View style={s.alertCard}>
-                    <View
-                        style={[
-                            s.alertStripe,
-                            { backgroundColor: colors.secondary },
-                        ]}
-                    />
-
-                    <View style={s.alertIcon}>
-                        <Ionicons
-                            name="warning-outline"
-                            size={19}
-                            color={colors.secondary}
-                        />
+                {/* Alert 1 */}
+                <View
+                    style={[
+                        styles.activityCard,
+                        {
+                            backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                            borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                        },
+                    ]}
+                >
+                    <View style={[styles.activityIconWrap, { backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FEF3C7' }]}>
+                        <Ionicons name="warning-outline" size={17} color="#D97706" />
                     </View>
-
                     <View style={{ flex: 1 }}>
-                        <Text style={s.alertTitle}>{tr.tariffAlert}</Text>
-                        <Text style={s.alertBody}>
+                        <Text style={[styles.activityTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            {tr.tariffAlert}
+                        </Text>
+                        <Text style={[styles.activitySub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                             {tr.tariffMessage}
                         </Text>
                     </View>
-
-                    <Text style={s.alertDate}>26 Sep</Text>
+                    <Text style={[styles.activityTime, { color: isDark ? '#94A3B8' : '#64748B' }]}>26 Sep</Text>
                 </View>
 
-                <View style={s.alertCard}>
-                    <View
-                        style={[
-                            s.alertStripe,
-                            { backgroundColor: colors.success },
-                        ]}
-                    />
-
-                    <View
-                        style={[
-                            s.alertIcon,
-                            { backgroundColor: colors.successSoft },
-                        ]}
-                    >
-                        <Ionicons
-                            name="checkmark-circle-outline"
-                            size={19}
-                            color={colors.success}
-                        />
+                {/* Alert 2 */}
+                <View
+                    style={[
+                        styles.activityCard,
+                        {
+                            backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                            borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                        },
+                    ]}
+                >
+                    <View style={[styles.activityIconWrap, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5' }]}>
+                        <Ionicons name="checkmark-circle-outline" size={17} color="#059669" />
                     </View>
-
                     <View style={{ flex: 1 }}>
-                        <Text style={s.alertTitle}>{tr.billPaid}</Text>
-                        <Text style={s.alertBody}>{tr.paidMessage}</Text>
+                        <Text style={[styles.activityTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            {tr.billPaid}
+                        </Text>
+                        <Text style={[styles.activitySub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            {tr.paidMessage}
+                        </Text>
                     </View>
-
-                    <Text
-                        style={[
-                            s.alertDate,
-                            { color: colors.success },
-                        ]}
-                    >
+                    <Text style={[styles.activityStatusPill, { color: '#059669' }]}>
                         {tr.success}
                     </Text>
                 </View>
 
-                {/* FOOTER */}
-                <View style={s.footerNote}>
-                    <Ionicons
-                        name="shield-checkmark-outline"
-                        size={17}
-                        color={colors.muted}
-                    />
-                    <Text style={s.footerText}>{tr.footer}</Text>
+                {/* Security Footer */}
+                <View style={styles.footerNote}>
+                    <Ionicons name="shield-checkmark-outline" size={15} color={isDark ? '#64748B' : '#94A3B8'} />
+                    <Text style={[styles.footerText, { color: isDark ? '#64748B' : '#94A3B8' }]}>
+                        {tr.footer}
+                    </Text>
                 </View>
             </ScrollView>
 
@@ -575,7 +584,7 @@ export default function HomeScreen({ navigation }) {
                 visible={isNotifModalVisible}
                 initialFilter={notifFilter}
                 onClose={() => setIsNotifModalVisible(false)}
-                onPayAction={() => navigation.navigate("Bills")}
+                onPayAction={() => navigation.navigate('Bills')}
             />
 
             <CalculatorModal
@@ -585,436 +594,447 @@ export default function HomeScreen({ navigation }) {
 
             <ConnectionsModal
                 visible={isConnModalVisible}
-                userId={currentUser?.id || "usr_biswajit"}
+                userId={currentUser?.id || 'usr_biswajit'}
                 onClose={() => setIsConnModalVisible(false)}
             />
         </SafeAreaView>
     );
 }
 
-// -------------------- STYLES --------------------
-
-const s = StyleSheet.create({
+const styles = StyleSheet.create({
     root: {
         flex: 1,
-        backgroundColor: colors.background,
     },
     content: {
         paddingHorizontal: 16,
-        paddingBottom: 28,
+        paddingBottom: 32,
     },
     topbar: {
-        height: 62,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
+        paddingVertical: 12,
         borderBottomWidth: 1,
-        borderBottomColor: colors.border,
         marginBottom: 16,
+        gap: 12,
     },
-    brandMark: {
-        width: 34,
-        height: 34,
-        borderRadius: 11,
-        backgroundColor: colors.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    brand: {
-        fontSize: 19,
-        fontWeight: '800',
-        color: colors.primary,
-        letterSpacing: -0.4,
-    },
-    brandSub: {
-        fontSize: 8,
-        fontWeight: '700',
-        letterSpacing: 1.1,
-        color: colors.muted,
-        marginTop: 1,
-    },
-    topIcon: {
-        padding: 8,
-    },
-    avatar: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        backgroundColor: '#FBE2DE',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: '#E9B6AE',
-    },
-    greetingRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        marginBottom: 13,
-    },
-    greeting: {
-        fontSize: 21,
-        fontWeight: '800',
-        color: colors.text,
-    },
-    consumer: {
-        fontSize: 11,
-        color: colors.muted,
-        marginTop: 5,
-        fontWeight: '600',
-    },
-    languageRow: {
-        flexDirection: 'row',
-        gap: 7,
-        marginBottom: 15,
-        flexWrap: 'wrap',
-    },
-    languageChip: {
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 22,
-        backgroundColor: '#ECEEF0',
-    },
-    languageActive: {
-        backgroundColor: colors.primary,
-    },
-    languageText: {
-        fontSize: 12,
-        fontWeight: '700',
-        color: colors.text,
-    },
-    pill: {
-        paddingHorizontal: 9,
-        paddingVertical: 5,
-        borderRadius: 20,
-        alignSelf: 'flex-start',
-    },
-    pillText: {
-        fontSize: 10,
-        fontWeight: '700',
-    },
-    billCard: {
-        backgroundColor: '#fff',
+    avatarButton: {
+        width: 38,
+        height: 38,
         borderRadius: 19,
-        overflow: 'hidden',
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOpacity: 0.07,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 3 },
-        marginBottom: 16,
-    },
-    billTop: {
-        backgroundColor: colors.primary,
-        flexDirection: 'row',
-        justifyContent: 'space-between',
+        borderWidth: 1.5,
         alignItems: 'center',
-        paddingHorizontal: 15,
-        paddingVertical: 11,
+        justifyContent: 'center',
     },
-    billTopLeft: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    billTopText: {
-        color: '#fff',
-        fontSize: 11,
-        fontWeight: '800',
-        letterSpacing: 0.3,
-    },
-    billBody: {
-        padding: 16,
-    },
-    dueRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    eyebrow: {
-        fontSize: 10,
-        fontWeight: '800',
-        letterSpacing: 0.8,
-        color: colors.muted,
-    },
-    amount: {
-        fontSize: 37,
-        fontWeight: '900',
-        letterSpacing: -1.5,
-        color: colors.text,
-        marginTop: 1,
-    },
-    decimal: {
-        fontSize: 25,
+    avatarText: {
+        fontSize: 14,
         fontWeight: '800',
     },
-    dueDate: {
-        fontSize: 11,
-        color: colors.primary,
+    topInfo: {
+        flex: 1,
+    },
+    greetingText: {
+        fontSize: 16,
         fontWeight: '700',
-        textAlign: 'right',
-        marginTop: -3,
+        letterSpacing: -0.3,
     },
-    usageBox: {
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: 13,
-        padding: 13,
-        marginTop: 14,
+    consumerRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-    },
-    smallLabel: {
-        fontSize: 10,
-        color: colors.muted,
-    },
-    usageValue: {
-        fontSize: 13,
-        color: colors.text,
-        fontWeight: '600',
-        marginTop: 3,
-    },
-    kwh: {
-        fontSize: 21,
-        fontWeight: '800',
-        color: colors.text,
-    },
-    usageDown: {
-        fontSize: 10,
-        color: colors.success,
-        fontWeight: '700',
+        gap: 6,
         marginTop: 2,
     },
-    dailyRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginTop: 15,
-        marginBottom: 15,
-    },
-    dailyText: {
+    consumerNumber: {
         fontSize: 11,
-        color: colors.muted,
-        fontWeight: '600',
+        fontWeight: '500',
     },
-    spark: {
-        width: 82,
-        height: 24,
-        justifyContent: 'center',
+    discomPill: {
+        paddingHorizontal: 6,
+        paddingVertical: 1.5,
+        borderRadius: 6,
     },
-    sparkLine: {
-        height: 2,
-        backgroundColor: colors.primary,
-        borderRadius: 2,
-        transform: [{ rotate: '-5deg' }],
+    discomPillText: {
+        fontSize: 9,
+        fontWeight: '700',
     },
-    payButton: {
-        height: 49,
-        backgroundColor: colors.primary,
-        borderRadius: 12,
+    topActions: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
         gap: 8,
+    },
+    langChip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 6,
+        borderRadius: 16,
+        borderWidth: 1,
+    },
+    langChipText: {
+        fontSize: 11,
+        fontWeight: '700',
+    },
+    iconButton: {
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+    },
+    notifBadge: {
+        width: 7,
+        height: 7,
+        borderRadius: 3.5,
+        backgroundColor: '#EF4444',
+        position: 'absolute',
+        top: 8,
+        right: 8,
+    },
+    heroBillCard: {
+        borderRadius: 20,
+        padding: 18,
+        borderWidth: 1,
+        marginBottom: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 10,
         elevation: 2,
     },
-    payText: {
-        fontSize: 16,
-        fontWeight: '800',
-        color: '#fff',
-    },
-    payBadge: {
-        fontSize: 9,
-        color: '#fff',
-        fontWeight: '700',
-        backgroundColor: '#FFFFFF33',
-        padding: 6,
-        borderRadius: 12,
-    },
-    breakdownButton: {
-        height: 43,
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: 11,
-        marginTop: 8,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 14,
-        gap: 9,
-    },
-    breakdownText: {
-        flex: 1,
-        fontSize: 13,
-        fontWeight: '700',
-        color: colors.text,
-    },
-    scanCard: {
-        backgroundColor: '#FFE0D7',
-        borderRadius: 17,
-        padding: 14,
-        flexDirection: 'row',
-        gap: 12,
-        marginBottom: 21,
-    },
-    scanIcon: {
-        width: 48,
-        height: 48,
-        borderRadius: 13,
-        backgroundColor: colors.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    scanTitleRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 7,
-        flexWrap: 'wrap',
-    },
-    scanTitle: {
-        fontSize: 17,
-        fontWeight: '800',
-        color: colors.text,
-    },
-    scanDescription: {
-        fontSize: 11,
-        lineHeight: 16,
-        color: '#654A45',
-        marginTop: 4,
-    },
-    scanActions: {
-        flexDirection: 'row',
-        gap: 8,
-        marginTop: 10,
-        flexWrap: 'wrap',
-    },
-    cameraButton: {
-        backgroundColor: '#191C1E',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-    },
-    cameraText: {
-        color: '#fff',
-        fontSize: 11,
-        fontWeight: '700',
-    },
-    uploadButton: {
-        backgroundColor: '#fff',
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 20,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-    },
-    uploadText: {
-        color: colors.text,
-        fontSize: 11,
-        fontWeight: '700',
-    },
-    sectionHead: {
+    billHeaderRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 11,
+        marginBottom: 12,
+    },
+    tagBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 8,
+    },
+    tagBadgeText: {
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.3,
+    },
+    dueBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 8,
+    },
+    dueBadgeText: {
+        fontSize: 11,
+        fontWeight: '700',
+        color: '#D97706',
+    },
+    amountSection: {
+        marginBottom: 14,
+    },
+    billLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.8,
+        marginBottom: 4,
+    },
+    amountRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 6,
+    },
+    billAmount: {
+        fontSize: 34,
+        fontWeight: '900',
+        letterSpacing: -1,
+    },
+    rebateNote: {
+        fontSize: 11,
+        fontWeight: '600',
+    },
+    dueDateText: {
+        fontSize: 12,
+        marginTop: 4,
+    },
+    billMetricsRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        marginBottom: 16,
+    },
+    billMetricItem: {
+        flex: 1,
+        alignItems: 'center',
+    },
+    billMetricLabel: {
+        fontSize: 10,
+        fontWeight: '500',
+        marginBottom: 3,
+    },
+    billMetricValue: {
+        fontSize: 15,
+        fontWeight: '800',
+    },
+    metricUnit: {
+        fontSize: 10,
+        fontWeight: '600',
+    },
+    billMetricSub: {
+        fontSize: 10,
+        fontWeight: '700',
         marginTop: 2,
     },
-    sectionTitle: {
-        fontSize: 18,
-        fontWeight: '800',
-        color: colors.text,
-        flexShrink: 1,
+    billMetricDivider: {
+        width: 1,
+        height: 26,
     },
-    actionText: {
-        fontSize: 10,
-        color: colors.primary,
+    billActionsRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    primaryPayBtn: {
+        flex: 1.3,
+        height: 44,
+        borderRadius: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
+    },
+    primaryPayBtnText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    secondaryBtn: {
+        flex: 1,
+        height: 44,
+        borderRadius: 12,
+        borderWidth: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+    },
+    secondaryBtnText: {
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    scanBanner: {
+        borderRadius: 16,
+        padding: 16,
+        borderWidth: 1,
+        marginBottom: 18,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.03,
+        shadowRadius: 6,
+        elevation: 1,
+    },
+    scanLeft: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 12,
+        marginBottom: 12,
+    },
+    scanIconWrap: {
+        width: 40,
+        height: 40,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    scanHeaderTitleRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
+    scanTitle: {
+        fontSize: 14,
+        fontWeight: '700',
+    },
+    fastAiPill: {
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    fastAiText: {
+        fontSize: 9,
+        fontWeight: '800',
+        letterSpacing: 0.5,
+    },
+    scanDescription: {
+        fontSize: 12,
+        lineHeight: 16,
+        marginTop: 3,
+    },
+    scanActionsRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    scanActionBtn: {
+        flex: 1,
+        height: 38,
+        borderRadius: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+    },
+    scanActionBtnText: {
+        color: '#FFFFFF',
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    scanActionBtnSecondary: {
+        flex: 1,
+        height: 38,
+        borderRadius: 10,
+        borderWidth: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 6,
+    },
+    scanActionBtnSecondaryText: {
+        fontSize: 12,
+        fontWeight: '700',
+    },
+    sectionHeaderRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        marginBottom: 12,
+        marginTop: 6,
+    },
+    sectionHeading: {
+        fontSize: 15,
+        fontWeight: '700',
+        letterSpacing: -0.2,
+    },
+    sectionLink: {
+        fontSize: 12,
         fontWeight: '700',
     },
     quickGrid: {
         flexDirection: 'row',
         flexWrap: 'wrap',
         gap: 10,
-        marginBottom: 21,
+        marginBottom: 18,
     },
-    quickCard: {
+    quickTile: {
         width: '48.3%',
-        backgroundColor: '#fff',
+        padding: 14,
         borderRadius: 14,
-        padding: 13,
-        minHeight: 112,
         borderWidth: 1,
-        borderColor: '#F0F0F0',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.03,
+        shadowRadius: 5,
+        elevation: 1,
     },
-    quickIcon: {
+    quickTileIcon: {
+        width: 36,
+        height: 36,
+        borderRadius: 9,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 10,
+    },
+    quickTileTitle: {
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    quickTileSub: {
+        fontSize: 11,
+        marginTop: 2,
+    },
+    aiAdvisoryCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: 14,
+        borderRadius: 14,
+        borderWidth: 1,
+        marginBottom: 18,
+        gap: 12,
+    },
+    aiIconBadge: {
         width: 36,
         height: 36,
         borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 9,
     },
-    quickTitle: {
+    aiAdvisoryTitle: {
         fontSize: 13,
+        fontWeight: '700',
+    },
+    newBadge: {
+        paddingHorizontal: 6,
+        paddingVertical: 1.5,
+        borderRadius: 6,
+    },
+    newBadgeText: {
+        color: '#FFFFFF',
+        fontSize: 9,
         fontWeight: '800',
-        color: colors.text,
     },
-    quickSub: {
-        fontSize: 10,
-        color: colors.muted,
-        marginTop: 3,
+    aiAdvisorySub: {
+        fontSize: 11,
+        marginTop: 2,
     },
-    alertCard: {
-        backgroundColor: '#fff',
-        borderRadius: 13,
-        padding: 12,
-        marginBottom: 9,
+    activityCard: {
         flexDirection: 'row',
+        alignItems: 'center',
+        padding: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        marginBottom: 10,
         gap: 10,
-        alignItems: 'flex-start',
-        overflow: 'hidden',
     },
-    alertStripe: {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: 3,
-    },
-    alertIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 16,
-        backgroundColor: '#FFF0E5',
+    activityIconWrap: {
+        width: 34,
+        height: 34,
+        borderRadius: 17,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    alertTitle: {
+    activityTitle: {
         fontSize: 12,
-        fontWeight: '800',
-        color: colors.text,
-    },
-    alertBody: {
-        fontSize: 10,
-        color: colors.muted,
-        lineHeight: 15,
-        marginTop: 3,
-    },
-    alertDate: {
-        fontSize: 9,
         fontWeight: '700',
-        color: colors.primary,
+    },
+    activitySub: {
+        fontSize: 11,
+        marginTop: 2,
+    },
+    activityTime: {
+        fontSize: 11,
+        fontWeight: '600',
+    },
+    activityStatusPill: {
+        fontSize: 11,
+        fontWeight: '700',
     },
     footerNote: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        marginTop: 12,
-        marginBottom: 6,
+        marginTop: 14,
     },
     footerText: {
-        fontSize: 9,
-        color: colors.muted,
-        flexShrink: 1,
+        fontSize: 11,
+        fontWeight: '500',
     },
 });

@@ -81,29 +81,26 @@ export default function LandingScreen({ navigation }) {
             >
                 {/* Hero Header */}
                 <View style={styles.heroSection}>
-                    <AnimatedEnergyPulse size={84} color="#F59E0B" pulseSpeed={1600}>
-                        <View style={[styles.heroLogo, { backgroundColor: colors.primary }]}>
-                            <Ionicons name="flash" size={42} color="#FFFFFF" />
+                    <AnimatedEnergyPulse size={72} color={isDark ? '#38BDF8' : '#2563EB'} pulseSpeed={2200}>
+                        <View style={[styles.heroLogo, { backgroundColor: isDark ? '#2563EB' : '#1E40AF' }]}>
+                            <Ionicons name="flash" size={36} color="#FFFFFF" />
                         </View>
                     </AnimatedEnergyPulse>
 
-                    <View style={styles.brandTitleRow}>
-                        <Text
-                            style={[
-                                styles.heroTitle,
-                                { color: isDark ? '#F8FAFC' : '#0F172A' },
-                            ]}
-                        >
-                            BijliMitra AI
-                        </Text>
-                        <FloatingElectricSpark size={20} color="#F59E0B" />
-                    </View>
+                    <Text
+                        style={[
+                            styles.heroTitle,
+                            { color: isDark ? '#F8FAFC' : '#0F172A', marginTop: 12 },
+                        ]}
+                    >
+                        BijliMitra AI
+                    </Text>
 
                     <Text style={styles.heroScript}>
                         ବିଜୁଳିମିତ୍ର AI · बिजलीमित्र AI
                     </Text>
 
-                    <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
+                    <Text style={[styles.heroSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                         {language === 'Odia'
                             ? 'ଓଡ଼ିଶାର ପ୍ରଥମ AI ଚାଳିତ ବିଦ୍ୟୁତ୍ ବିଲ୍ ସେଲ୍ଫ୍-କେୟାର୍ ଓ ଶକ୍ତି ସଞ୍ଚୟ ଆପ୍'
                             : language === 'Hindi'
@@ -117,7 +114,7 @@ export default function LandingScreen({ navigation }) {
                     {[
                         {
                             icon: 'scan-outline',
-                            color: '#C62828',
+                            color: '#2563EB',
                             title: language === 'Odia' ? 'AI OCR ବିଲ୍ ସ୍କାନର୍' : language === 'Hindi' ? 'AI OCR बिल स्कैनर' : 'Instant AI OCR Scanner',
                             sub: language === 'Odia' ? 'କାଗଜ ବିଲ୍ ଓ PDF ସ୍କାନ୍' : language === 'Hindi' ? 'कागजी बिल और PDF स्कैन' : 'Snap photo or upload PDF bills',
                         },
@@ -135,7 +132,7 @@ export default function LandingScreen({ navigation }) {
                         },
                         {
                             icon: 'sunny-outline',
-                            color: '#16A34A',
+                            color: '#059669',
                             title: language === 'Odia' ? 'ସୌର ଶକ୍ତି କାଲକୁଲେଟର୍' : language === 'Hindi' ? 'सोलर बचत कैलकुलेटर' : 'Solar PM Surya Ghar',
                             sub: language === 'Odia' ? '୭୦% ବିଲ୍ ସଞ୍ଚୟ କରନ୍ତୁ' : language === 'Hindi' ? '70% तक बिजली बिल बचत' : 'Calculate net-metering subsidy',
                         },

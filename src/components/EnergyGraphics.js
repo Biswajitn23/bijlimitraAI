@@ -4,14 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 
 /**
- * 1. Animated Concentric Energy Pulse
- * Creates an expanding, fading electromagnetic wave around energy elements.
+ * 1. Subtle Concentric Energy Pulse
+ * Premium soft radar ring around key energy icons.
  */
 export function AnimatedEnergyPulse({
     size = 48,
-    color = '#F59E0B',
+    color = '#2563EB',
     children,
-    pulseSpeed = 1600,
+    pulseSpeed = 2000,
 }) {
     const pulseAnim = useRef(new Animated.Value(0)).current;
 
@@ -20,7 +20,7 @@ export function AnimatedEnergyPulse({
             Animated.timing(pulseAnim, {
                 toValue: 1,
                 duration: pulseSpeed,
-                easing: Easing.out(Easing.ease),
+                easing: Easing.out(Easing.cubic),
                 useNativeDriver: true,
             })
         );
@@ -30,12 +30,12 @@ export function AnimatedEnergyPulse({
 
     const scale = pulseAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [1, 1.6],
+        outputRange: [1, 1.45],
     });
 
     const opacity = pulseAnim.interpolate({
-        inputRange: [0, 0.5, 1],
-        outputRange: [0.65, 0.25, 0],
+        inputRange: [0, 0.4, 1],
+        outputRange: [0.45, 0.2, 0],
     });
 
     return (
@@ -60,8 +60,9 @@ export function AnimatedEnergyPulse({
 }
 
 /**
- * 2. Animated Digital / Analog Electricity Meter Graphic
- * Features spinning meter disc, flashing kWh pulse LED, and live grid metrics.
+ * 2. Modern Smart Meter Telemetry Card
+ * Clean, executive smart meter feed with real-time grid metrics,
+ * live AMR connection indicator, and crisp digital typography.
  */
 export function AnimatedElectricMeter({
     consumerNumber = '10084729104',
@@ -71,129 +72,122 @@ export function AnimatedElectricMeter({
 }) {
     const { colors, isDark } = useTheme();
 
-    // Disc rotation animation
-    const rotateAnim = useRef(new Animated.Value(0)).current;
-    // Blink LED animation
-    const blinkAnim = useRef(new Animated.Value(1)).current;
+    // Pulse dot animation for live telemetry
+    const pulseAnim = useRef(new Animated.Value(0.4)).current;
 
     useEffect(() => {
-        // Continuous disc rotation
-        const rotateLoop = Animated.loop(
-            Animated.timing(rotateAnim, {
-                toValue: 1,
-                duration: 3000,
-                easing: Easing.linear,
-                useNativeDriver: true,
-            })
-        );
-
-        // Blinking impulse LED
-        const blinkLoop = Animated.loop(
+        const loop = Animated.loop(
             Animated.sequence([
-                Animated.timing(blinkAnim, {
-                    toValue: 0.2,
-                    duration: 400,
+                Animated.timing(pulseAnim, {
+                    toValue: 1,
+                    duration: 1000,
+                    easing: Easing.inOut(Easing.ease),
                     useNativeDriver: true,
                 }),
-                Animated.timing(blinkAnim, {
-                    toValue: 1,
-                    duration: 400,
+                Animated.timing(pulseAnim, {
+                    toValue: 0.4,
+                    duration: 1000,
+                    easing: Easing.inOut(Easing.ease),
                     useNativeDriver: true,
                 }),
             ])
         );
+        loop.start();
+        return () => loop.stop();
+    }, [pulseAnim]);
 
-        rotateLoop.start();
-        blinkLoop.start();
-
-        return () => {
-            rotateLoop.stop();
-            blinkLoop.stop();
-        };
-    }, [rotateAnim, blinkAnim]);
-
-    const spin = rotateAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: ['0deg', '360deg'],
+    const formattedReading = Number(reading || 14788).toLocaleString('en-IN', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
     });
 
     return (
         <View
             style={[
-                styles.meterCard,
+                styles.telemetryCard,
                 {
-                    backgroundColor: isDark ? '#111827' : '#0F172A',
-                    borderColor: isDark ? 'rgba(56, 189, 248, 0.3)' : '#334155',
+                    backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                    borderColor: isDark ? '#1E293B' : '#E2E8F0',
                 },
             ]}
         >
-            {/* Top row */}
-            <View style={styles.meterHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="flash" size={15} color="#F59E0B" />
-                    <Text style={styles.meterBrand}>TPCODL SMART METER · ODISHA</Text>
+            {/* Header */}
+            <View style={styles.cardHeader}>
+                <View style={styles.headerLeft}>
+                    <View style={[styles.iconBadge, { backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#EFF6FF' }]}>
+                        <Ionicons name="speedometer-outline" size={16} color={isDark ? '#38BDF8' : '#2563EB'} />
+                    </View>
+                    <View>
+                        <Text style={[styles.cardTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            Smart Meter Telemetry
+                        </Text>
+                        <Text style={[styles.cardSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            TPCODL Automated Meter Reading
+                        </Text>
+                    </View>
                 </View>
-                <View style={styles.meterLedRow}>
+
+                <View style={[styles.statusBadge, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5' }]}>
                     <Animated.View
                         style={[
-                            styles.meterLed,
-                            { backgroundColor: '#EF4444', opacity: blinkAnim },
+                            styles.liveDot,
+                            { opacity: pulseAnim },
                         ]}
                     />
-                    <Text style={styles.meterLedText}>imp/kWh</Text>
+                    <Text style={[styles.statusText, { color: isDark ? '#34D399' : '#059669' }]}>
+                        LIVE
+                    </Text>
                 </View>
             </View>
 
-            {/* Reading Odometer */}
-            <View style={styles.odometerBox}>
-                <View style={styles.odometerDigits}>
-                    {String(reading)
-                        .padStart(6, '0')
-                        .split('')
-                        .map((char, idx) => (
-                            <View
-                                key={idx}
-                                style={[
-                                    styles.digitSlot,
-                                    idx >= 5 && { backgroundColor: '#EF4444' },
-                                ]}
-                            >
-                                <Text
-                                    style={[
-                                        styles.digitText,
-                                        idx >= 5 && { color: '#FFFFFF' },
-                                    ]}
-                                >
-                                    {char}
-                                </Text>
-                            </View>
-                        ))}
-                    <Text style={styles.kwhUnit}>kWh</Text>
+            {/* Reading Display */}
+            <View style={[styles.readingContainer, { backgroundColor: isDark ? '#0B0F19' : '#F8FAFC', borderColor: isDark ? '#1E293B' : '#EEF2F6' }]}>
+                <View>
+                    <Text style={[styles.metricLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                        CUMULATIVE CONSUMPTION
+                    </Text>
+                    <View style={styles.readingRow}>
+                        <Text style={[styles.readingValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            {formattedReading}
+                        </Text>
+                        <Text style={[styles.readingUnit, { color: isDark ? '#38BDF8' : '#2563EB' }]}>
+                            kWh
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={styles.meterMeta}>
+                    <Text style={[styles.meterMetaLabel, { color: isDark ? '#64748B' : '#94A3B8' }]}>
+                        METER ID
+                    </Text>
+                    <Text style={[styles.meterMetaValue, { color: isDark ? '#CBD5E1' : '#334155' }]}>
+                        TPC-OD-94821
+                    </Text>
                 </View>
             </View>
 
-            {/* Rotating Disc Simulation */}
-            <View style={styles.discSection}>
-                <View style={styles.discTrack}>
-                    <Animated.View
-                        style={[
-                            styles.discMarker,
-                            {
-                                transform: [{ rotate: spin }],
-                            },
-                        ]}
-                    >
-                        <View style={styles.discStripe} />
-                    </Animated.View>
+            {/* Live Grid Metrics */}
+            <View style={styles.gridMetricsRow}>
+                <View style={styles.metricItem}>
+                    <Text style={[styles.metricItemLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Grid Voltage</Text>
+                    <Text style={[styles.metricItemValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>232.4 V</Text>
+                    <Text style={[styles.metricItemSub, { color: '#059669' }]}>Normal</Text>
                 </View>
-                <Text style={styles.discSpeedText}>Current Load: 1.48 kW · 50 Hz</Text>
-            </View>
 
-            {/* Meter Meta Footer */}
-            <View style={styles.meterFooter}>
-                <Text style={styles.meterNoText}>Meter: TPC-OD-94821</Text>
-                <View style={styles.statusPill}>
-                    <Text style={styles.statusPillText}>● {status}</Text>
+                <View style={[styles.metricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
+
+                <View style={styles.metricItem}>
+                    <Text style={[styles.metricItemLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Frequency</Text>
+                    <Text style={[styles.metricItemValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>50.02 Hz</Text>
+                    <Text style={[styles.metricItemSub, { color: '#059669' }]}>Synchronized</Text>
+                </View>
+
+                <View style={[styles.metricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
+
+                <View style={styles.metricItem}>
+                    <Text style={[styles.metricItemLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Current Load</Text>
+                    <Text style={[styles.metricItemValue, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>1.24 kW</Text>
+                    <Text style={[styles.metricItemSub, { color: isDark ? '#FBBF24' : '#D97706' }]}>PF: 0.98</Text>
                 </View>
             </View>
         </View>
@@ -201,24 +195,23 @@ export function AnimatedElectricMeter({
 }
 
 /**
- * 3. Floating Electric Spark / Lightning Bolt
- * Floating neon spark graphic with soft translation & glow.
+ * 3. Subtle Floating Energy Accent
  */
-export function FloatingElectricSpark({ size = 24, color = '#FACC15' }) {
+export function FloatingElectricSpark({ size = 18, color = '#F59E0B' }) {
     const floatAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
         const loop = Animated.loop(
             Animated.sequence([
                 Animated.timing(floatAnim, {
-                    toValue: -6,
-                    duration: 1200,
+                    toValue: -3,
+                    duration: 1600,
                     easing: Easing.inOut(Easing.ease),
                     useNativeDriver: true,
                 }),
                 Animated.timing(floatAnim, {
                     toValue: 0,
-                    duration: 1200,
+                    duration: 1600,
                     easing: Easing.inOut(Easing.ease),
                     useNativeDriver: true,
                 }),
@@ -229,85 +222,65 @@ export function FloatingElectricSpark({ size = 24, color = '#FACC15' }) {
     }, [floatAnim]);
 
     return (
-        <Animated.View
-            style={{
-                transform: [{ translateY: floatAnim }],
-            }}
-        >
+        <Animated.View style={{ transform: [{ translateY: floatAnim }] }}>
             <Ionicons name="flash" size={size} color={color} />
         </Animated.View>
     );
 }
 
 /**
- * 4. Live Alternating Current Waveform Graphic
- * Visualizes 50Hz grid stability.
+ * 4. Live Grid Status Waveform Component
  */
 export function LiveGridWave({ frequency = '50.04 Hz', voltage = '232.4 V' }) {
     const { colors, isDark } = useTheme();
-    const waveAnim = useRef(new Animated.Value(0)).current;
-
-    useEffect(() => {
-        const loop = Animated.loop(
-            Animated.timing(waveAnim, {
-                toValue: 1,
-                duration: 2000,
-                easing: Easing.linear,
-                useNativeDriver: true,
-            })
-        );
-        loop.start();
-        return () => loop.stop();
-    }, [waveAnim]);
-
-    const translateX = waveAnim.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, -32],
-    });
 
     return (
         <View
             style={[
                 styles.gridWaveCard,
                 {
-                    backgroundColor: isDark ? 'rgba(56, 189, 248, 0.08)' : '#F0FDF4',
-                    borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BBF7D0',
+                    backgroundColor: isDark ? '#111827' : '#FFFFFF',
+                    borderColor: isDark ? '#1E293B' : '#E2E8F0',
                 },
             ]}
         >
-            <View style={styles.gridWaveHeader}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="pulse" size={16} color={isDark ? '#38BDF8' : '#16A34A'} />
-                    <Text
-                        style={[
-                            styles.gridWaveTitle,
-                            { color: isDark ? '#38BDF8' : '#166534' },
-                        ]}
-                    >
-                        Live Odisha Grid Telemetry (TPCODL)
+            <View style={styles.cardHeader}>
+                <View style={styles.headerLeft}>
+                    <View style={[styles.iconBadge, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5' }]}>
+                        <Ionicons name="pulse" size={16} color={isDark ? '#34D399' : '#059669'} />
+                    </View>
+                    <View>
+                        <Text style={[styles.cardTitle, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
+                            Odisha Grid Stability
+                        </Text>
+                        <Text style={[styles.cardSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                            OPTCL Transmission · Eastern Load Dispatch
+                        </Text>
+                    </View>
+                </View>
+
+                <View style={[styles.statusBadge, { backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#ECFDF5' }]}>
+                    <View style={styles.liveDot} />
+                    <Text style={[styles.statusText, { color: isDark ? '#34D399' : '#059669' }]}>
+                        STABLE
                     </Text>
                 </View>
-                <Text style={styles.liveTag}>LIVE</Text>
             </View>
 
             <View style={styles.telemetryRow}>
                 <View style={styles.telemetryItem}>
-                    <Text style={styles.telemetryLabel}>AC VOLTAGE</Text>
-                    <Text style={[styles.telemetryVal, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-                        {voltage}
-                    </Text>
+                    <Text style={[styles.telemetryLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>LINE VOLTAGE</Text>
+                    <Text style={[styles.telemetryVal, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{voltage}</Text>
                 </View>
-                <View style={styles.telemetryDivider} />
+                <View style={[styles.metricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
                 <View style={styles.telemetryItem}>
-                    <Text style={styles.telemetryLabel}>FREQUENCY</Text>
-                    <Text style={[styles.telemetryVal, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
-                        {frequency}
-                    </Text>
+                    <Text style={[styles.telemetryLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>FREQUENCY</Text>
+                    <Text style={[styles.telemetryVal, { color: isDark ? '#F8FAFC' : '#0F172A' }]}>{frequency}</Text>
                 </View>
-                <View style={styles.telemetryDivider} />
+                <View style={[styles.metricDivider, { backgroundColor: isDark ? '#1E293B' : '#E2E8F0' }]} />
                 <View style={styles.telemetryItem}>
-                    <Text style={styles.telemetryLabel}>GRID STATUS</Text>
-                    <Text style={[styles.telemetryVal, { color: '#16A34A' }]}>STABLE</Text>
+                    <Text style={[styles.telemetryLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>GRID RESERVE</Text>
+                    <Text style={[styles.telemetryVal, { color: '#059669' }]}>+18.4%</Text>
                 </View>
             </View>
         </View>
@@ -324,174 +297,157 @@ const styles = StyleSheet.create({
         position: 'absolute',
         borderWidth: 1.5,
     },
-    meterCard: {
+    telemetryCard: {
         borderRadius: 16,
         padding: 16,
-        borderWidth: 1.5,
-        marginVertical: 10,
+        borderWidth: 1,
+        marginBottom: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+        elevation: 1,
     },
-    meterHeader: {
+    cardHeader: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 12,
+        marginBottom: 14,
     },
-    meterBrand: {
+    headerLeft: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+    },
+    iconBadge: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    cardTitle: {
+        fontSize: 14,
+        fontWeight: '700',
+    },
+    cardSub: {
         fontSize: 11,
-        fontWeight: '800',
-        color: '#94A3B8',
-        letterSpacing: 0.5,
+        marginTop: 1,
     },
-    meterLedRow: {
+    statusBadge: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 5,
+        paddingHorizontal: 8,
+        paddingVertical: 4,
+        borderRadius: 12,
     },
-    meterLed: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
+    liveDot: {
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: '#10B981',
     },
-    meterLedText: {
+    statusText: {
         fontSize: 10,
         fontWeight: '700',
-        color: '#94A3B8',
+        letterSpacing: 0.5,
     },
-    odometerBox: {
-        backgroundColor: '#000000',
-        borderRadius: 10,
-        padding: 10,
-        alignItems: 'center',
-        borderWidth: 1.5,
-        borderColor: '#334155',
-    },
-    odometerDigits: {
+    readingContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 4,
-    },
-    digitSlot: {
-        width: 28,
-        height: 38,
-        backgroundColor: '#1E293B',
-        borderRadius: 4,
-        alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'space-between',
+        padding: 14,
+        borderRadius: 12,
         borderWidth: 1,
-        borderColor: '#475569',
+        marginBottom: 14,
     },
-    digitText: {
-        fontSize: 20,
-        fontWeight: '900',
-        color: '#FFFFFF',
+    metricLabel: {
+        fontSize: 10,
+        fontWeight: '700',
+        letterSpacing: 0.6,
+        marginBottom: 4,
+    },
+    readingRow: {
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        gap: 6,
+    },
+    readingValue: {
+        fontSize: 26,
+        fontWeight: '800',
+        letterSpacing: -0.5,
+    },
+    readingUnit: {
+        fontSize: 14,
+        fontWeight: '700',
+    },
+    meterMeta: {
+        alignItems: 'flex-end',
+    },
+    meterMetaLabel: {
+        fontSize: 9,
+        fontWeight: '700',
+        letterSpacing: 0.5,
+        marginBottom: 2,
+    },
+    meterMetaValue: {
+        fontSize: 12,
+        fontWeight: '700',
         fontFamily: 'monospace',
     },
-    kwhUnit: {
-        fontSize: 13,
-        fontWeight: '800',
-        color: '#EF4444',
-        marginLeft: 8,
-    },
-    discSection: {
-        alignItems: 'center',
-        marginVertical: 12,
-    },
-    discTrack: {
-        width: '85%',
-        height: 8,
-        backgroundColor: '#1E293B',
-        borderRadius: 4,
-        overflow: 'hidden',
-        justifyContent: 'center',
-    },
-    discMarker: {
-        width: '100%',
-        height: '100%',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    discStripe: {
-        width: 14,
-        height: '100%',
-        backgroundColor: '#EF4444',
-    },
-    discSpeedText: {
-        fontSize: 10,
-        color: '#94A3B8',
-        marginTop: 6,
-    },
-    meterFooter: {
+    gridMetricsRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        borderTopWidth: 1,
-        borderTopColor: '#334155',
-        paddingTop: 10,
     },
-    meterNoText: {
-        fontSize: 11,
-        color: '#94A3B8',
+    metricItem: {
+        flex: 1,
+        alignItems: 'center',
+    },
+    metricItemLabel: {
+        fontSize: 10,
+        fontWeight: '500',
+        marginBottom: 3,
+    },
+    metricItemValue: {
+        fontSize: 14,
+        fontWeight: '700',
+        marginBottom: 2,
+    },
+    metricItemSub: {
+        fontSize: 10,
         fontWeight: '600',
     },
-    statusPill: {
-        backgroundColor: '#064E3B',
-        paddingHorizontal: 8,
-        paddingVertical: 3,
-        borderRadius: 12,
-    },
-    statusPillText: {
-        fontSize: 10,
-        fontWeight: '800',
-        color: '#34D399',
+    metricDivider: {
+        width: 1,
+        height: 28,
     },
     gridWaveCard: {
-        borderRadius: 12,
-        padding: 12,
+        borderRadius: 16,
+        padding: 16,
         borderWidth: 1,
-        marginBottom: 12,
-    },
-    gridWaveHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        marginBottom: 8,
-    },
-    gridWaveTitle: {
-        fontSize: 12,
-        fontWeight: '800',
-    },
-    liveTag: {
-        fontSize: 9,
-        fontWeight: '900',
-        color: '#16A34A',
-        backgroundColor: '#DCFCE7',
-        paddingHorizontal: 5,
-        paddingVertical: 1,
-        borderRadius: 4,
+        marginBottom: 16,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 8,
+        elevation: 1,
     },
     telemetryRow: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-    },
-    telemetryItem: {
-        alignItems: 'center',
-        flex: 1,
+        paddingTop: 8,
     },
     telemetryLabel: {
         fontSize: 9,
         fontWeight: '700',
-        color: '#64748B',
+        letterSpacing: 0.5,
+        marginBottom: 3,
     },
     telemetryVal: {
-        fontSize: 13,
-        fontWeight: '900',
-        marginTop: 2,
-    },
-    telemetryDivider: {
-        width: 1,
-        height: 20,
-        backgroundColor: '#CBD5E1',
+        fontSize: 14,
+        fontWeight: '800',
     },
 });
-

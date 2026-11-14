@@ -63,8 +63,8 @@ function AnimatedAwesomeTabButton(props) {
                     size={focused ? 68 : 60}
                     color={
                         focused
-                            ? (isDark ? 'rgba(56, 189, 248, 0.6)' : 'rgba(198, 40, 40, 0.45)')
-                            : (isDark ? 'rgba(56, 189, 248, 0.25)' : 'rgba(198, 40, 40, 0.25)')
+                            ? (isDark ? 'rgba(56, 189, 248, 0.5)' : 'rgba(37, 99, 235, 0.35)')
+                            : (isDark ? 'rgba(56, 189, 248, 0.2)' : 'rgba(37, 99, 235, 0.15)')
                     }
                     pulseSpeed={focused ? 1200 : 1800}
                 >
