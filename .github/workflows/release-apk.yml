@@ -1,0 +1,66 @@
+
+name: Build and Release Expo APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Expo
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build APK
+        run: eas build --platform android --profile preview --non-interactive --wait
+
+      - name: Get build ID
+        id: build
+        run: |
+          eas build:list --platform android --build-profile preview --status finished --limit 1 --json > builds.json
+          BUILD_ID=$(jq -r '.[0].id' builds.json)
+          test -n "$BUILD_ID" && test "$BUILD_ID" != "null"
+          echo "id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download APK
+        run: |
+          eas build:download --build-id "${{ steps.build.outputs.id }}"
+
+      - name: Prepare APK
+        run: |
+          APK=$(find . -type f -name "*.apk" -not -path "./node_modules/*" | head -n 1)
+          test -n "$APK"
+          cp "$APK" app-latest.apk
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Android App v1.0.${{ github.run_number }}
+          make_latest: true
+          files: app-latest.apk
+          body: "Automatically generated Expo Android APK."
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
