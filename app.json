@@ -42,7 +42,8 @@
           "photosPermission": "BijliMitra requires access to photos to upload electricity bills.",
           "cameraPermission": "BijliMitra requires access to the camera to scan electricity meters and bills."
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }
